@@ -414,6 +414,19 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     32, 37, 44, 52, 56 and 60; before public launch; not a pilot
     blocker.
 
+53. [62-cite-this-event.md](./62-cite-this-event.md) -
+    cite this event: version-pinned citations for readers and
+    researchers (2026-11-25): one CSL-JSON record per event
+    version rendered by citation-js into Chicago, MLA, APA,
+    BibTeX and CSL-JSON on the plan 38 detail page, permanent
+    link /events/<slug>?v=<version-id> resolving to the exact
+    plan 37 version row, merged events follow the 301 with a
+    note and tombstoned events keep a 410 page that still shows
+    the citation, underlying sources cited separately with
+    link-only Britannica staying link-only, no DOI minting in
+    v1. After plans 32, 33, 37, 38 and 58; before public launch;
+    not a pilot blocker.
+
 > **Groq cannot embed, and Bedrock is not in the default region.** Groq exposes no embedding
 > models at all, so 12 adds AWS Bedrock alongside it — and the account's configured region
 > (`us-west-1`) carries only one embedding model against us-west-2's five. Both verified
