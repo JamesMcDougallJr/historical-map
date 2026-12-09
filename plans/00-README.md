@@ -427,6 +427,20 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     v1. After plans 32, 33, 37, 38 and 58; before public launch;
     not a pilot blocker.
 
+54. [63-person-detail-pages.md](./63-person-detail-pages.md) -
+    person detail pages: who was there, and what they did
+    (2026-11-26): /people/<slug> pages for participants in
+    published events, lifespan as a plan 32 display string,
+    occupations, Wikidata description and P18 portrait,
+    chronological participant event list with role labels,
+    birth/death places plus events on one map, related people
+    from shared events and sourced family statements only,
+    plan 58 How-we-know block and plan 62 cite panel; living
+    people get no page in v1 (names link out to Wikidata),
+    name collisions go to the plan 34 review queue, never
+    guessed. After plans 22, 26, 32, 33, 37, 38, 46, 47, 48,
+    49, 58 and 62; before public launch; not a pilot blocker.
+
 > **Groq cannot embed, and Bedrock is not in the default region.** Groq exposes no embedding
 > models at all, so 12 adds AWS Bedrock alongside it — and the account's configured region
 > (`us-west-1`) carries only one embedding model against us-west-2's five. Both verified
