@@ -441,6 +441,22 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     guessed. After plans 22, 26, 32, 33, 37, 38, 46, 47, 48,
     49, 58 and 62; before public launch; not a pilot blocker.
 
+55. [64-place-detail-pages.md](./64-place-detail-pages.md) -
+    place detail pages: where it happened, and what it was
+    called then (2026-11-27): /places/<slug> pages for places
+    in published events, name history with timespans and
+    evolved-from relationships as a timeline, location
+    history with validity timespans against plan 51 period
+    boundaries, chronological event list, born-here and
+    died-here people from plan 63, related places from
+    sourced part-of and succession statements, plan 58
+    How-we-know block and plan 62 cite panel; renames are
+    one page, distinct same-name places get disambiguated
+    slugs or go to the plan 34 review queue, never guessed.
+    After plans 26, 32, 33, 36, 37, 38, 46, 47, 48, 49, 51,
+    58, 60, 62 and 63; before public launch; not a pilot
+    blocker.
+
 > **Groq cannot embed, and Bedrock is not in the default region.** Groq exposes no embedding
 > models at all, so 12 adds AWS Bedrock alongside it — and the account's configured region
 > (`us-west-1`) carries only one embedding model against us-west-2's five. Both verified
