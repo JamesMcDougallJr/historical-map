@@ -457,6 +457,21 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     58, 60, 62 and 63; before public launch; not a pilot
     blocker.
 
+56. [65-topic-hub-pages.md](./65-topic-hub-pages.md) -
+    topic hub pages: a front door for every subject the map
+    covers (2026-11-28): /topics/<slug> pages for editorial
+    subjects, scope statement of at most two sentences plus
+    the membership rule stated on the page, map and
+    chronological timeline of the topic's events, key people
+    and key places, subtopics and related topics from sourced
+    statements, plan 58 How-we-know block, plan 62 cite panel
+    and plan 61 follow button; membership by sourced
+    statement or editorial override with a review item,
+    never by keyword or category import; five-event gate.
+    After plans 26, 32, 33, 37, 38, 41, 46, 47, 48, 49, 51,
+    52, 58, 60, 61, 62, 63 and 64; before public launch;
+    not a pilot blocker.
+
 > **Groq cannot embed, and Bedrock is not in the default region.** Groq exposes no embedding
 > models at all, so 12 adds AWS Bedrock alongside it — and the account's configured region
 > (`us-west-1`) carries only one embedding model against us-west-2's five. Both verified
