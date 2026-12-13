@@ -472,6 +472,187 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     52, 58, 60, 61, 62, 63 and 64; before public launch;
     not a pilot blocker.
 
+57. [66-year-pages.md](./66-year-pages.md) -
+    year pages: a front door for every year the map covers
+    (2026-11-29): /years/<year> pages as computed views
+    over published events, people, and topics - chronological
+    timeline, map, born and died lists, key topics, prev/next
+    navigation; five-event gate with 301 rollup to decade,
+    century, and millennium pages; AD 999, 1700 BCE, and 4000
+    BCE depth cutoffs; no year 0 (astronomical numbering
+    inside, BCE/CE display); circa events in an "around this
+    year" section, never pinned to 1 January; snapshot-pinned
+    cite panel under plan 62; no new table. After plans 26,
+    32, 33, 37, 38, 40, 41, 44, 46, 47, 48, 51, 56, 58, 60,
+    61, 62, 63, 64 and 65; before public launch; not a
+    pilot blocker.
+
+58. [67-search-discoverability.md](./67-search-discoverability.md) -
+    search discoverability: segmented sitemaps, honest
+    structured data, and a crawlable link graph for the
+    front-door pages (2026-11-30): one child sitemap per
+    page family via Next.js generateSitemaps(), truthful
+    lastmod from the plan 54 snapshot, no schema.org/Event
+    for historical events (Google's event experience is for
+    upcoming events; there is no completed status), CI
+    orphan check within six clicks of home, generated
+    robots.txt and canonicals. After plans 26, 32, 33, 37,
+    38, 40, 43, 44, 46, 47, 51, 54, 56, 58, 59, 60, 61,
+    62, 63, 64, 65 and 66; before public launch; not a
+    pilot blocker.
+
+59. [68-search-autocomplete-query-assistance.md](./68-search-autocomplete-query-assistance.md) -
+    search autocomplete and query assistance: typeahead
+    suggestions, did-you-mean recovery, and recent searches
+    (2026-12-01): one /api/search/suggest endpoint with
+    query-suggestion and direct-match sections, prefix first
+    then trigram over plan 20 indexes, APG combobox keyboard
+    behaviour, did-you-mean on zero results, device-local
+    recent searches. After plans 19, 20, 21, 32, 40, 42,
+    43, 44, 46, 47, 63, 64, 65 and 66; before public
+    launch; not a pilot blocker.
+
+60. [69-compare-mode.md](./69-compare-mode.md) -
+    compare mode: two dates side by side on one screen
+    (2026-12-02): two synced panes sharing one viewport,
+    one cursor date each from plan 50, per-pane plan 51
+    base maps, a what-changed list as the accessible form
+    of the comparison, both dates in the plan 31 share
+    link, stacked panes on narrow screens. After plans 30,
+    31, 32, 40, 42, 43, 44, 50 and 51; before public
+    launch; not a pilot blocker.
+
+61. [70-classroom-and-educator-mode.md](./70-classroom-and-educator-mode.md) -
+    classroom and educator mode: lesson-ready map views
+    for teachers, no student accounts (2026-12-03): a
+    lesson is a plan 52 collection plus a plan 41 journey
+    plus teacher fields, with a teacher link and a locked
+    student link, one prompt question per stop answered
+    device-local only, and a printable black-and-white
+    worksheet; no student data ever reaches the server.
+    After plans 31, 40, 41, 42, 43, 44, 52, 57, 62 and
+    69; an audience bet, not a launch blocker.
+
+62. [71-events-near-me.md](./71-events-near-me.md) -
+    events near me: find history where you are standing
+    (2026-12-04): one tap, one sentence, then the browser
+    prompt; a PostGIS radius query (walking 1 km, neighbourhood
+    5 km, driving 25 km) nearest first, with honest widening
+    and a plan 60 coverage note in thin areas; coordinates
+    live in memory for the session only, never stored,
+    logged, or put in a URL. After plans 30, 36, 38, 40,
+    42, 43, 44, 46, 57, 60, 64 and 68; before public
+    launch; not a pilot blocker.
+
+63. [72-change-notifications-webhooks.md](./72-change-notifications-webhooks.md) -
+    change notifications: webhooks for API consumers
+    (2026-12-05): five plan 37 event types, small payloads
+    that point at the plan 59 API instead of a second copy
+    of the data, Standard Webhooks HMAC signatures, per-
+    endpoint BullMQ queues on the Svix retry schedule,
+    disable after 5 days of failures, filtered
+    subscriptions reusing the plan 30 query. After plans
+    33, 34, 37, 43, 54, 59 and 62; before public launch;
+    not a pilot blocker.
+
+64. [73-whats-new-recently-added.md](./73-whats-new-recently-added.md) -
+    what's new: recently added events
+    (2026-12-06): /new lists first-published events
+    newest first for the last 30 days, with a device-
+    local new-since-your-last-visit marker, new-here
+    slices reusing the plan 30 query, an RSS feed in the
+    plan 56 shape, and a text New badge on pins and
+    search results for 30 days. After plans 30, 31, 33,
+    37, 38, 40, 43, 46, 56, 59, 60, 61 and 67; before
+    public launch; not a pilot blocker.
+
+65. [74-offline-map-pwa.md](./74-offline-map-pwa.md) -
+    offline map: use the map with no signal
+    (2026-12-07): installable PWA with a service
+    worker, three caches with three strategies,
+    explicit offline packs with size estimates,
+    offline honesty on every cached view, queued
+    corrections and suggestions synced on reconnect,
+    and the PMTiles range-request rule. After plans
+    30, 38, 40, 42, 43, 51, 59, 70 and 71; before
+    public launch; not a pilot blocker.
+
+66. [75-non-gregorian-calendars.md](./75-non-gregorian-calendars.md) -
+    non-Gregorian calendars: Hijri, Hebrew, and
+    Chinese lunar dates on the map
+    (2026-12-08): store the original calendar and
+    verbatim date, convert for timeline math with a
+    named variant, show dual dates with the original
+    first, and flag unconvertible dates to review
+    instead of guessing. After plans 26, 32, 33,
+    34, 37, 38, 40, 47, 58 and 62; before public
+    launch; not a pilot blocker.
+
+67. [76-citable-queries.md](./76-citable-queries.md) -
+    citable queries: stored map views and searches
+    with persistent identifiers
+    (2026-12-09): store the executed query with its
+    timestamp and result-set hash under a
+    version-pinned /q/ permalink, re-executable
+    against plan 37's version rows, with drift
+    reported on verify. After plans 26, 30, 31,
+    32, 37, 38, 43, 44, 54, 59, 62 and 67; before
+    public launch; not a pilot blocker.
+
+68. [77-event-version-history.md](./77-event-version-history.md) -
+    history of this event: what changed, when, and
+    why (2026-12-10): /events/<slug>/history lists
+    plan 37 versions newest-first with change class
+    and a one-sentence reason, compares any two
+    versions field by field, links each version to
+    its plan 62 ?v= permalink, merges relocate
+    history with the relocation recorded, and
+    tombstoned events keep their history visible.
+    After plans 26, 32, 33, 37, 38, 39, 43, 44,
+    48, 58, 59 and 62; before public launch; not
+    a pilot blocker.
+
+69. [78-print-and-pdf.md](./78-print-and-pdf.md) -
+    print and PDF: a paper version of the map
+    (2026-12-11): one print stylesheet for every
+    page, the map printed as a static image with
+    title, scale bar, legend, cursor date and
+    print date plus the plan 40 semantic list
+    below it, a plan 62 cite line, page URL and
+    version id in the footer of every printed
+    page, browser print-to-PDF as the PDF in v1,
+    no server-side PDF generation. After plans
+    32, 33, 37, 38, 40, 43, 44, 51, 58, 62, 63,
+    64, 65, 66, 70 and 77; before public launch;
+    not a pilot blocker.
+
+70. [79-first-visit-onboarding.md](./79-first-visit-onboarding.md) -
+    first visit: teach the map without a tour
+    (2026-12-12): no welcome carousel or video;
+    smart defaults land a first-time reader on
+    a populated view, at most three just-in-time
+    coach marks tied to visible controls, empty
+    states that teach the next action, and an
+    opt-in five-step tour that ends on an event;
+    one versioned localStorage seen-state store
+    shared by every surface, no accounts, no
+    server table. After plans 30, 31, 38, 40, 41,
+    42, 44, 47, 50, 52, 56, 61, 63, 64, 65, 66,
+    67 and 68; before public launch; not a
+    pilot blocker.
+
+71. [80-calendar-feeds.md](./80-calendar-feeds.md) -
+    calendar feeds: history in the reader's own
+    calendar (2026-12-13): a subscribe-once
+    webcal feed of the plan 56 day set recurring
+    yearly, plus a one-event .ics download from
+    every detail page; all-day dates only, stable
+    UIDs with SEQUENCE bumps, emitted with the
+    plan 54 snapshot, link-only stays link-only.
+    After plans 26, 32, 33, 37, 38, 43, 44, 54,
+    56, 58, 59, 62 and 75; before public launch;
+    not a pilot blocker.
+
 > **Groq cannot embed, and Bedrock is not in the default region.** Groq exposes no embedding
 > models at all, so 12 adds AWS Bedrock alongside it — and the account's configured region
 > (`us-west-1`) carries only one embedding model against us-west-2's five. Both verified

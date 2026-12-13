@@ -11,7 +11,7 @@ item; note your branch in the item when you start so two agents don't collide.
   entered by hand or pasted through `/map/import`.
 - Plans 01-24 design the ingestion engine (detect -> fetch -> extract -> publish)
   that replaces manual entry - a port of the State Affairs video pipeline.
-- Latest on main (Dec 11): plan 65 added (topic hub pages: a front door for every subject the map covers - /topics/<slug> pages for editorial subjects with a scope statement of at most two sentences plus the membership rule stated on the page, map and chronological timeline of the topic's events, key people and key places, subtopics and related topics from sourced statements, plan 58 How-we-know block, plan 62 cite panel and plan 61 follow button; membership by sourced statement or editorial override with a review item, never by keyword or category import; five-event gate; after plans 26, 32, 33, 37, 38, 41, 46, 47, 48, 49, 51, 52, 58, 60, 61, 62, 63 and 64, before public launch, not a pilot blocker) and plan 64 added (place detail pages: where it happened, and what it was called then - /places/<slug> pages for places in published events with name history with timespans and evolved-from relationships as a timeline, location history with validity timespans against plan 51 period boundaries, chronological event list, born-here and died-here people from plan 63, related places from sourced part-of and succession statements, plan 58 How-we-know block and plan 62 cite panel; renames are one page, distinct same-name places get disambiguated slugs or go to the plan 34 review queue; after plans 26, 32, 33, 36, 37, 38, 46, 47, 48, 49, 51, 58, 60, 62 and 63, before public launch, not a pilot blocker) and plan 63 added (person detail pages: who was there, and what they did - /people/<slug> pages for participants in published events with lifespan display string, occupations, P18 portrait, chronological participant event list with role labels, birth/death places plus events on one map, related people from shared events and sourced family statements only, plan 58 How-we-know block and plan 62 cite panel; living people get no page in v1 and name collisions go to the plan 34 review queue; after plans 22, 26, 32, 33, 37, 38, 46, 47, 48, 49, 58 and 62, before public launch, not a pilot blocker) and plan 62 added (cite this event: version-pinned citations for readers and researchers - one CSL-JSON record per event version rendered by citation-js into Chicago, MLA, APA, BibTeX and CSL-JSON on the plan 38 detail page, permanent link /events/<slug>?v=<version-id> resolving to the exact plan 37 version row, merged events follow the 301 with a note and tombstoned events keep a 410 page that still shows the citation, underlying sources cited separately with link-only Britannica staying link-only, no DOI minting in v1; after plans 32, 33, 37, 38 and 58, before public launch, not a pilot blocker) and plan 61 added (follow a place or period: watch alerts when the map gains events you care about - a follow is a stored plan 30 query in four shapes, in-app feed with unread markers, per-follow token-authenticated RSS/Atom feed, weekly email digest capped at ten events with a re-arm rule and one-year default expiry, no web push and no per-event email in v1, no accounts inheriting plan 52's anonymous owner token with OPML export, follows as plan 44's strongest demand signal feeding plan 29 source decisions; after the plan 26 pilot, plans 30, 32, 37, 44, 52, 56 and 60, before public launch, not a pilot blocker) and plan 60 added (coverage and gaps: show where the map is thin - H3 hexbin place view at resolution 2 world and 5 city with density per unit area never raw counts, per-century coverage ratios against the pilot's own source-query baselines, modern-country table labelled as such with band mix and image coverage, public /coverage page with honest empty states, internal feed pairing gaps with plan 44 zero-result demand for plan 29 source decisions, coverage block in plan 54 snapshots and GET /v1/coverage under plan 59; after the plan 26 pilot, plans 30, 32, 36, 43, 44, 46 and 51, before public launch, not a pilot blocker) and plan 59 added (public read API: let other people build on the map - read-only v1, five endpoints, cursor pagination, prefixed hm_live_ / hm_test_ keys shown once and revocable self-serve, one error shape with 429 + Retry-After and X-RateLimit-* headers, URI versioning with a six-month Sunset floor, OpenAPI-first spec, licence and attribution travelling with every row, link-only Britannica rows staying link-only, 451 for records whose source terms forbid redistribution, no writes, no OAuth, no GraphQL, no SDKs, no SLA in v1; lands after the plan 26 pilot, plans 38, 33, 43 and 44, before public launch, not a pilot blocker) and plan 58 added (confidence and provenance display: show readers what the map knows and how sure it is - per-field certainty labels computed from plan 32 date signals and plan 36 place bands, the plan 32 display string as the only reader-facing date, a How we know block on plan 38 detail pages with date/place basis and source anchors, disagreements shown side by side, public needs-a-source flags feeding plans 39 and 53, no numeric percentages to readers, labels by text plus shape never color alone; lands with the plan 26 pilot, before public launch, not a pilot blocker) and plan 57 added (offline map experience: the map that works with no signal - Workbox service worker with CacheFirst tiles and NetworkFirst API, precached app shell plus manifest, IndexedDB for last-viewed event windows and collections, explicit save-this-area downloads with size estimates and caps, honest stale labelling, PMTiles never in the precache, tile source must allow caching, read-only offline in v1; after plans 30, 42, 43, 51 and 52 and the pilot's first published set, before public launch, not a plan 26 pilot blocker) and plan 56 added (on this day: a daily view of what happened on this date - /today and /today/MM-DD over published rows, month/day query with plan 46 bands ranking the day, top 10 with show-all, year-only and circa dates excluded, births/deaths out of v1, reader-local today with server-UTC fallback, dated URLs as the shareable form, RSS feed as the no-account daily delivery, no email digest or quiz in v1, February 29 rule, monthly coverage check against the Wikipedia on-this-day feed; after the plan 26 pilot's first published set and plans 30, 32, 38, 40, 43, 44, 46 and 48, before public launch, not a plan 26 pilot blocker) and plan 55 added (embeddable map widget: put the live map on any site - a chrome-less /embed route reusing plan 31's share-state params, a copy-paste plain-iframe snippet from the Share panel with no key and no account, a mandatory non-removable attribution bar with an escape link to the full map, event clicks opening plan 38 detail pages in a new tab, embed traffic under plan 43 limits and counted by Referer under plan 44, noindex on the embed route; after plans 30, 31, 38, 40, 42, 43 and 44, before public launch, not a plan 26 pilot blocker) and plan 54 added (data export: downloadable datasets for readers and researchers - a current-view export as GeoJSON + CSV from plan 30's viewport + time-window query with a 10,000-row cap, and a monthly immutable full snapshot on S3 with a Frictionless datapackage.json manifest, per-row sources and licenses, a file-level license equal to the most restrictive row, link-only Britannica rows staying link-only, tombstoned and unpublished rows never exported; after plans 30, 33 and 37, before public launch, not a plan 26 pilot blocker) and plan 53 added (reader event suggestions: missing-event submissions - anonymous in v1 with an optional contact email and a status token, evidence as links only with at least one source link required, one plan 34 review item per suggestion, approved suggestions enter the plan 26 pipeline as a manual detect and never publish directly, rejected suggestions resolved with a fixed-list reason; answers backlog question 29, after plans 39 and 44, before public launch, not a plan 26 pilot blocker) and plan 52 added (saved collections: reader-curated sets of events - device-local lists in v1, server-stored collections shareable by link in v2 with an anonymous owner token as the only credential and no accounts, private by default with no public directory, member notes that never become event text, and plan 37 lifecycle handling so merged members resolve and tombstoned members show as removed; after plans 30, 31, 32, 37, 38, 40, 41, 42, 46 and 48, before public launch, not a plan 26 pilot blocker) and plan 51 added (historical base maps: period-appropriate boundaries and map layers - an OpenHistoricalMap boundary overlay filtered by the plan 30 / plan 50 cursor date on start_decdate / end_decdate, with a date-labelled toggle and an honest empty state where OHM has no coverage, a full OHM basemap swap as tier 2 gated on a bridge spike and measured coverage, and curated Allmaps georeferenced sheets as a later tier; after plans 29, 30, 32, 40 and 50, before public launch, not a plan 26 pilot blocker) and plan 50 added (temporal playback: play history forward on the map - a moving cursor date shared with plan 30's timeline, play/pause, step-to-next-event, years-per-second vs events-per-second speeds, new-event pulse on already-loaded features with no fetch per frame, pause at the loaded window's edge, no autoplay ever, reduced-motion keeps playback usable without pulses, shared links open paused at the start year; after plans 30, 32 and 40, before public launch, not a plan 26 pilot blocker) and plan 49 added (event relationships: causes, effects, sequence, and part-of links from Wikidata - sourced statements only, causal claims publish only with a reference, sequence never shown as causation, derived part-of kept separate from curated hierarchies, shared participants/places as computed weaker links; lands with the plan 26 pilot, before plan 29 source #3) and plan 48 added (event media: images from Wikimedia Commons - one hero image per event from Wikidata P18, downloaded to S3 at publish time and never hotlinked, licence snapshot and TASL caption stored with the event, relevance measured by a pilot audit sample with reader image-wrong reports to the review queue, imageless events a normal state; lands with the plan 26 pilot, before plan 29 source #3) and plan 47 added (multilingual events and interface language: language-keyed labels with a Wikidata-style fallback chain, GeoNames alternate names as the multilingual place-name tier, Julian calendar-model normalisation to proleptic Gregorian with the original calendar kept for display, next-intl locale routing with hreflang on detail pages, no machine translation of event content in v1; lands with the plan 26 pilot, before plan 29 source #3) and plan 46 added (event selection and notability policy: a versioned per-source class whitelist with measured volumes, significance signals - sitelink count, reference presence, English article, date precision - stored as a high / standard / minor band, thresholds set from the pilot's measured histograms, highest-band cluster representative and a minor-events toggle at low zoom; lands with the plan 26 pilot, before plan 29 source #3) and plan 45 added (public launch readiness and go-live runbook: the launch gate with evidence per item, the release sequence with migrations before code, Vercel rollback plus plan 37 data rollback, the launch-day runbook, and the post-launch week; the last plan before the public launch, not a plan 26 pilot blocker) and plan 44 added (product analytics and the search-intelligence loop: cookieless aggregate web analytics plus a server-side search/event log, with a weekly zero-result review that ranks reader demand into the next source-expansion pass; sequenced before any public launch, not a plan 26 pilot blocker) and plan 43 added (public read surface: rate limiting, caching, and abuse protection before launch - per-endpoint limits, CDN caching with purge on publish, per-query semantic-search result caching, and a transaction-mode pooler in front of RDS; sequenced before any public launch, not a plan 26 pilot blocker) and plan 42 added (mobile map experience: touch-first map with a non-modal bottom sheet replacing the popup on small screens, OpenLayers gesture defaults configured, 44pt touch targets, compact timeline, sequenced after plans 30, 31, 38, 40 and 41 and before any public launch) and plan 41 added (sequence journeys: guided tours through PR #12's event groups as /map?sequence=<id>&step=<n> state, numbered pins, dashed order line labelled as order not a travelled route, plan 40's semantic list as the journey player) and plan 40 added (accessible map experience: a keyboard-operable, escapable OpenLayers map plus a semantic event list as its text equivalent, meaning carried by shape and text never color alone, reduced-motion handling, sequenced after plans 30 and 38 and not a pilot blocker) and plan 39 added (reader corrections: a public report-an-error form on the detail page, routed into the plan 34 review queue as one item per distinct correction, never auto-published, approved corrections applied through plan 37 with a manual-override flag, submitter prose never published) and plan 38 added (event detail pages and search indexing: one server-rendered page per published event at /events/<slug>, stable slugs with slug history, JSON-LD without rich-result chasing, sitemap and robots from the database, merged 301 / split disambiguation / tombstoned 410 / unknown 404, curated-seed pages noindex until retirement) and plan 37 added (post-publish lifecycle: per-source change detection, scoped re-publish, SCD2-lite versions, tombstones, unmerge/split procedure, manual-override preservation) and plan 36 added (geoparsing and place disambiguation for the publish stage: five-step resolution cascade, containment + temporal-validity scoring, confidence bands with abstain path, gold-set eval) and plan 35 added (repair the real-backend E2E
+- Latest on main (Dec 13): plan 80 added (calendar feeds: history in the reader's own calendar - a subscribe-once webcal feed of the plan 56 day set recurring yearly, plus a one-event .ics download from every detail page; all-day dates only, stable UIDs with SEQUENCE bumps, emitted with the plan 54 snapshot, link-only stays link-only; after plans 26, 32, 33, 37, 38, 43, 44, 54, 56, 58, 59, 62 and 75, before public launch, not a pilot blocker) and plan 79 added (first visit: teach the map without a tour - no welcome carousel or video; smart defaults land a first-time reader on a populated view, at most three just-in-time coach marks tied to visible controls, empty states that teach the next action, and an opt-in five-step tour that ends on an event; one versioned localStorage seen-state store shared by every surface, no accounts, no server table; after plans 30, 31, 38, 40, 41, 42, 44, 47, 50, 52, 56, 61, 63, 64, 65, 66, 67 and 68, before public launch, not a pilot blocker) and plan 78 added (print and PDF: a paper version of the map - one print stylesheet for every page, the map printed as a static image with title, scale bar, legend, cursor date and print date plus the plan 40 semantic list below it, a plan 62 cite line, page URL and version id in the footer of every printed page, browser print-to-PDF as the PDF in v1, no server-side PDF generation; after plans 32, 33, 37, 38, 40, 43, 44, 51, 58, 62, 63, 64, 65, 66, 70 and 77, before public launch, not a pilot blocker) and plan 77 added (history of this event: what changed, when, and why - /events/<slug>/history lists plan 37 versions newest-first with change class and a one-sentence reason, compares any two versions field by field, links each version to its plan 62 ?v= permalink, merges relocate history with the relocation recorded, and tombstoned events keep their history visible; after plans 26, 32, 33, 37, 38, 39, 43, 44, 48, 58, 59 and 62, before public launch, not a pilot blocker) and plan 76 added (citable queries: stored map views and searches with persistent identifiers - store the executed query with its timestamp and result-set hash under a version-pinned /q/ permalink, re-executable against plan 37's version rows, with drift reported on verify; after plans 26, 30, 31, 32, 37, 38, 43, 44, 54, 59, 62 and 67, before public launch, not a pilot blocker) and plan 75 added (non-Gregorian calendars: Hijri, Hebrew, and Chinese lunar dates on the map - store the original calendar and verbatim date, convert for timeline math with a named variant, show dual dates with the original first, and flag unconvertible dates to review instead of guessing; after plans 26, 32, 33, 34, 37, 38, 40, 47, 58 and 62, before public launch, not a pilot blocker) and plan 74 added (offline map: use the map with no signal - installable PWA with a service worker, three caches with three strategies, explicit offline packs with size estimates, offline honesty on every cached view, queued corrections and suggestions synced on reconnect, and the PMTiles range-request rule; after plans 30, 38, 40, 42, 43, 51, 59, 70 and 71, before public launch, not a pilot blocker) and plan 73 added (what's new: recently added events - /new lists first-published events newest first for the last 30 days, device-local new-since-your-last-visit marker, new-here slices reusing the plan 30 query, RSS feed in the plan 56 shape, text New badge on pins and search results for 30 days; after plans 30, 31, 33, 37, 38, 40, 43, 46, 56, 59, 60, 61 and 67, before public launch, not a pilot blocker) and plan 72 added (change notifications: webhooks for API consumers - five plan 37 event types, small payloads that point at the plan 59 API, Standard Webhooks HMAC signatures, per-endpoint queues on the Svix retry schedule, disable after 5 days of failures, filtered subscriptions reusing the plan 30 query; after plans 33, 34, 37, 43, 54, 59 and 62, before public launch, not a pilot blocker) and plan 71 added (events near me: find history where you are standing - one tap, one sentence, then the browser prompt; a PostGIS radius query nearest first with honest widening and a plan 60 coverage note in thin areas; coordinates live in memory for the session only, never stored, logged, or put in a URL; after plans 30, 36, 38, 40, 42, 43, 44, 46, 57, 60, 64 and 68, before public launch, not a pilot blocker) and plan 70 added (classroom and educator mode: lesson-ready map views for teachers, no student accounts - a lesson is a plan 52 collection plus a plan 41 journey plus teacher fields, with a teacher link and a locked student link, one prompt question per stop answered device-local only, and a printable black-and-white worksheet; no student data ever reaches the server; after plans 31, 40, 41, 42, 43, 44, 52, 57, 62 and 69, an audience bet, not a launch blocker) and plan 69 added (compare mode: two dates side by side on one screen - two synced panes sharing one viewport, one cursor date each from plan 50, per-pane plan 51 base maps, a what-changed list as the accessible form of the comparison, both dates in the plan 31 share link, stacked panes on narrow screens; after plans 30, 31, 32, 40, 42, 43, 44, 50 and 51, before public launch, not a pilot blocker) and plan 68 added (search autocomplete and query assistance: typeahead suggestions, did-you-mean recovery, and recent searches - one /api/search/suggest endpoint with query-suggestion and direct-match sections, prefix first then trigram over plan 20 indexes, APG combobox keyboard behaviour, did-you-mean on zero results, device-local recent searches; after plans 19, 20, 21, 32, 40, 42, 43, 44, 46, 47, 63, 64, 65 and 66, before public launch, not a pilot blocker) and plan 67 added (search discoverability: segmented sitemaps, honest structured data, and a crawlable link graph for the front-door pages - one child sitemap per page family via Next.js generateSitemaps(), truthful lastmod from the plan 54 snapshot, no schema.org/Event for historical events, CI orphan check within six clicks of home, generated robots.txt and canonicals; after plans 26, 32, 33, 37, 38, 40, 43, 44, 46, 47, 51, 54, 56, 58, 59, 60, 61, 62, 63, 64, 65 and 66, before public launch, not a pilot blocker) and plan 66 added (year pages: a front door for every year the map covers - /years/<year> pages as computed views over published events, people, and topics, with a chronological timeline, map, born and died lists, key topics, and prev/next navigation; five-event gate with 301 rollup to decade, century, and millennium pages; AD 999, 1700 BCE, and 4000 BCE depth cutoffs; no year 0; circa events in an "around this year" section, never pinned to 1 January; snapshot-pinned cite panel under plan 62; no new table; after plans 26, 32, 33, 37, 38, 40, 41, 44, 46, 47, 48, 51, 56, 58, 60, 61, 62, 63, 64 and 65, before public launch, not a pilot blocker) and plan 65 added (topic hub pages: a front door for every subject the map covers - /topics/<slug> pages for editorial subjects with a scope statement of at most two sentences plus the membership rule stated on the page, map and chronological timeline of the topic's events, key people and key places, subtopics and related topics from sourced statements, plan 58 How-we-know block, plan 62 cite panel and plan 61 follow button; membership by sourced statement or editorial override with a review item, never by keyword or category import; five-event gate; after plans 26, 32, 33, 37, 38, 41, 46, 47, 48, 49, 51, 52, 58, 60, 61, 62, 63 and 64, before public launch, not a pilot blocker) and plan 64 added (place detail pages: where it happened, and what it was called then - /places/<slug> pages for places in published events with name history with timespans and evolved-from relationships as a timeline, location history with validity timespans against plan 51 period boundaries, chronological event list, born-here and died-here people from plan 63, related places from sourced part-of and succession statements, plan 58 How-we-know block and plan 62 cite panel; renames are one page, distinct same-name places get disambiguated slugs or go to the plan 34 review queue; after plans 26, 32, 33, 36, 37, 38, 46, 47, 48, 49, 51, 58, 60, 62 and 63, before public launch, not a pilot blocker) and plan 63 added (person detail pages: who was there, and what they did - /people/<slug> pages for participants in published events with lifespan display string, occupations, P18 portrait, chronological participant event list with role labels, birth/death places plus events on one map, related people from shared events and sourced family statements only, plan 58 How-we-know block and plan 62 cite panel; living people get no page in v1 and name collisions go to the plan 34 review queue; after plans 22, 26, 32, 33, 37, 38, 46, 47, 48, 49, 58 and 62, before public launch, not a pilot blocker) and plan 62 added (cite this event: version-pinned citations for readers and researchers - one CSL-JSON record per event version rendered by citation-js into Chicago, MLA, APA, BibTeX and CSL-JSON on the plan 38 detail page, permanent link /events/<slug>?v=<version-id> resolving to the exact plan 37 version row, merged events follow the 301 with a note and tombstoned events keep a 410 page that still shows the citation, underlying sources cited separately with link-only Britannica staying link-only, no DOI minting in v1; after plans 32, 33, 37, 38 and 58, before public launch, not a pilot blocker) and plan 61 added (follow a place or period: watch alerts when the map gains events you care about - a follow is a stored plan 30 query in four shapes, in-app feed with unread markers, per-follow token-authenticated RSS/Atom feed, weekly email digest capped at ten events with a re-arm rule and one-year default expiry, no web push and no per-event email in v1, no accounts inheriting plan 52's anonymous owner token with OPML export, follows as plan 44's strongest demand signal feeding plan 29 source decisions; after the plan 26 pilot, plans 30, 32, 37, 44, 52, 56 and 60, before public launch, not a pilot blocker) and plan 60 added (coverage and gaps: show where the map is thin - H3 hexbin place view at resolution 2 world and 5 city with density per unit area never raw counts, per-century coverage ratios against the pilot's own source-query baselines, modern-country table labelled as such with band mix and image coverage, public /coverage page with honest empty states, internal feed pairing gaps with plan 44 zero-result demand for plan 29 source decisions, coverage block in plan 54 snapshots and GET /v1/coverage under plan 59; after the plan 26 pilot, plans 30, 32, 36, 43, 44, 46 and 51, before public launch, not a pilot blocker) and plan 59 added (public read API: let other people build on the map - read-only v1, five endpoints, cursor pagination, prefixed hm_live_ / hm_test_ keys shown once and revocable self-serve, one error shape with 429 + Retry-After and X-RateLimit-* headers, URI versioning with a six-month Sunset floor, OpenAPI-first spec, licence and attribution travelling with every row, link-only Britannica rows staying link-only, 451 for records whose source terms forbid redistribution, no writes, no OAuth, no GraphQL, no SDKs, no SLA in v1; lands after the plan 26 pilot, plans 38, 33, 43 and 44, before public launch, not a pilot blocker) and plan 58 added (confidence and provenance display: show readers what the map knows and how sure it is - per-field certainty labels computed from plan 32 date signals and plan 36 place bands, the plan 32 display string as the only reader-facing date, a How we know block on plan 38 detail pages with date/place basis and source anchors, disagreements shown side by side, public needs-a-source flags feeding plans 39 and 53, no numeric percentages to readers, labels by text plus shape never color alone; lands with the plan 26 pilot, before public launch, not a pilot blocker) and plan 57 added (offline map experience: the map that works with no signal - Workbox service worker with CacheFirst tiles and NetworkFirst API, precached app shell plus manifest, IndexedDB for last-viewed event windows and collections, explicit save-this-area downloads with size estimates and caps, honest stale labelling, PMTiles never in the precache, tile source must allow caching, read-only offline in v1; after plans 30, 42, 43, 51 and 52 and the pilot's first published set, before public launch, not a plan 26 pilot blocker) and plan 56 added (on this day: a daily view of what happened on this date - /today and /today/MM-DD over published rows, month/day query with plan 46 bands ranking the day, top 10 with show-all, year-only and circa dates excluded, births/deaths out of v1, reader-local today with server-UTC fallback, dated URLs as the shareable form, RSS feed as the no-account daily delivery, no email digest or quiz in v1, February 29 rule, monthly coverage check against the Wikipedia on-this-day feed; after the plan 26 pilot's first published set and plans 30, 32, 38, 40, 43, 44, 46 and 48, before public launch, not a plan 26 pilot blocker) and plan 55 added (embeddable map widget: put the live map on any site - a chrome-less /embed route reusing plan 31's share-state params, a copy-paste plain-iframe snippet from the Share panel with no key and no account, a mandatory non-removable attribution bar with an escape link to the full map, event clicks opening plan 38 detail pages in a new tab, embed traffic under plan 43 limits and counted by Referer under plan 44, noindex on the embed route; after plans 30, 31, 38, 40, 42, 43 and 44, before public launch, not a plan 26 pilot blocker) and plan 54 added (data export: downloadable datasets for readers and researchers - a current-view export as GeoJSON + CSV from plan 30's viewport + time-window query with a 10,000-row cap, and a monthly immutable full snapshot on S3 with a Frictionless datapackage.json manifest, per-row sources and licenses, a file-level license equal to the most restrictive row, link-only Britannica rows staying link-only, tombstoned and unpublished rows never exported; after plans 30, 33 and 37, before public launch, not a plan 26 pilot blocker) and plan 53 added (reader event suggestions: missing-event submissions - anonymous in v1 with an optional contact email and a status token, evidence as links only with at least one source link required, one plan 34 review item per suggestion, approved suggestions enter the plan 26 pipeline as a manual detect and never publish directly, rejected suggestions resolved with a fixed-list reason; answers backlog question 29, after plans 39 and 44, before public launch, not a plan 26 pilot blocker) and plan 52 added (saved collections: reader-curated sets of events - device-local lists in v1, server-stored collections shareable by link in v2 with an anonymous owner token as the only credential and no accounts, private by default with no public directory, member notes that never become event text, and plan 37 lifecycle handling so merged members resolve and tombstoned members show as removed; after plans 30, 31, 32, 37, 38, 40, 41, 42, 46 and 48, before public launch, not a plan 26 pilot blocker) and plan 51 added (historical base maps: period-appropriate boundaries and map layers - an OpenHistoricalMap boundary overlay filtered by the plan 30 / plan 50 cursor date on start_decdate / end_decdate, with a date-labelled toggle and an honest empty state where OHM has no coverage, a full OHM basemap swap as tier 2 gated on a bridge spike and measured coverage, and curated Allmaps georeferenced sheets as a later tier; after plans 29, 30, 32, 40 and 50, before public launch, not a plan 26 pilot blocker) and plan 50 added (temporal playback: play history forward on the map - a moving cursor date shared with plan 30's timeline, play/pause, step-to-next-event, years-per-second vs events-per-second speeds, new-event pulse on already-loaded features with no fetch per frame, pause at the loaded window's edge, no autoplay ever, reduced-motion keeps playback usable without pulses, shared links open paused at the start year; after plans 30, 32 and 40, before public launch, not a plan 26 pilot blocker) and plan 49 added (event relationships: causes, effects, sequence, and part-of links from Wikidata - sourced statements only, causal claims publish only with a reference, sequence never shown as causation, derived part-of kept separate from curated hierarchies, shared participants/places as computed weaker links; lands with the plan 26 pilot, before plan 29 source #3) and plan 48 added (event media: images from Wikimedia Commons - one hero image per event from Wikidata P18, downloaded to S3 at publish time and never hotlinked, licence snapshot and TASL caption stored with the event, relevance measured by a pilot audit sample with reader image-wrong reports to the review queue, imageless events a normal state; lands with the plan 26 pilot, before plan 29 source #3) and plan 47 added (multilingual events and interface language: language-keyed labels with a Wikidata-style fallback chain, GeoNames alternate names as the multilingual place-name tier, Julian calendar-model normalisation to proleptic Gregorian with the original calendar kept for display, next-intl locale routing with hreflang on detail pages, no machine translation of event content in v1; lands with the plan 26 pilot, before plan 29 source #3) and plan 46 added (event selection and notability policy: a versioned per-source class whitelist with measured volumes, significance signals - sitelink count, reference presence, English article, date precision - stored as a high / standard / minor band, thresholds set from the pilot's measured histograms, highest-band cluster representative and a minor-events toggle at low zoom; lands with the plan 26 pilot, before plan 29 source #3) and plan 45 added (public launch readiness and go-live runbook: the launch gate with evidence per item, the release sequence with migrations before code, Vercel rollback plus plan 37 data rollback, the launch-day runbook, and the post-launch week; the last plan before the public launch, not a plan 26 pilot blocker) and plan 44 added (product analytics and the search-intelligence loop: cookieless aggregate web analytics plus a server-side search/event log, with a weekly zero-result review that ranks reader demand into the next source-expansion pass; sequenced before any public launch, not a plan 26 pilot blocker) and plan 43 added (public read surface: rate limiting, caching, and abuse protection before launch - per-endpoint limits, CDN caching with purge on publish, per-query semantic-search result caching, and a transaction-mode pooler in front of RDS; sequenced before any public launch, not a plan 26 pilot blocker) and plan 42 added (mobile map experience: touch-first map with a non-modal bottom sheet replacing the popup on small screens, OpenLayers gesture defaults configured, 44pt touch targets, compact timeline, sequenced after plans 30, 31, 38, 40 and 41 and before any public launch) and plan 41 added (sequence journeys: guided tours through PR #12's event groups as /map?sequence=<id>&step=<n> state, numbered pins, dashed order line labelled as order not a travelled route, plan 40's semantic list as the journey player) and plan 40 added (accessible map experience: a keyboard-operable, escapable OpenLayers map plus a semantic event list as its text equivalent, meaning carried by shape and text never color alone, reduced-motion handling, sequenced after plans 30 and 38 and not a pilot blocker) and plan 39 added (reader corrections: a public report-an-error form on the detail page, routed into the plan 34 review queue as one item per distinct correction, never auto-published, approved corrections applied through plan 37 with a manual-override flag, submitter prose never published) and plan 38 added (event detail pages and search indexing: one server-rendered page per published event at /events/<slug>, stable slugs with slug history, JSON-LD without rich-result chasing, sitemap and robots from the database, merged 301 / split disambiguation / tombstoned 410 / unknown 404, curated-seed pages noindex until retirement) and plan 37 added (post-publish lifecycle: per-source change detection, scoped re-publish, SCD2-lite versions, tombstones, unmerge/split procedure, manual-override preservation) and plan 36 added (geoparsing and place disambiguation for the publish stage: five-step resolution cascade, containment + temporal-validity scoring, confidence bands with abstain path, gold-set eval) and plan 35 added (repair the real-backend E2E
   suite and make it a merge gate: triage the red-since-Oct-19 suite with a
   PR #19 bisect before touching anything, fix the proven cause, give the
   suite its own test database so local runs stop truncating the dev
@@ -397,7 +397,135 @@ item; note your branch in the item when you start so two agents don't collide.
 38. **Cite this event: version-pinned citations for readers and researchers (plan 62).** Plan 54\n    cites a whole dataset snapshot; no plan let a reader cite one event and have that citation still\n    resolve to the same facts a year later. Plan 62 is the per-event citation: one CSL-JSON record per\n    event version, rendered by citation-js into Chicago, MLA, APA, BibTeX and CSL-JSON on the plan 38\n    detail page, with a permanent link /events/<slug>?v=<version-id> resolving to the exact plan 37\n    version row. Merged events follow the 301 with a note naming the cited event; tombstoned events keep\n    a 410 page that still shows the full citation text, and no citable version row is ever purged. The\n    underlying sources are cited separately, link-only Britannica rows stay link-only, and the panel\n    carries an honest tertiary-source note. No DOI minting in v1 - the version-pinned permalink is the\n    persistent identifier. After plans 32, 33, 37, 38 and 58; before public launch; not a pilot blocker.\n\n
 39. **Person detail pages: who was there, and what they did (plan 63).** People are a\n    first-class search axis (plan 22) and shared participants are a computed link (plan 49),\n    but no plan gave a person a page. Plan 63 adds /people/<slug> pages for participants in\n    published events: lifespan as a plan 32 display string, occupations, Wikidata description\n    and P18 portrait, a chronological participant event list with role labels, birth and death\n    places plus events on one map, related people from shared events and sourced family\n    statements only, a plan 58 How-we-know block and a plan 62 cite panel. Living people get\n    no page in v1 (names link out to Wikidata) and name collisions go to the plan 34 review\n    queue, never guessed. After plans 22, 26, 32, 33, 37, 38, 46, 47, 48, 49, 58 and 62;\n    before public launch; not a pilot blocker.\n\n
 40. **Place detail pages: where it happened, and what it was called then (plan 64).** Events\n    have pages (plan 38) and people have pages (plan 63), but places - the third axis of\n    the map - have no destination. Plan 64 adds /places/<slug> pages for places in published\n    events: name history with timespans and evolved-from relationships as a timeline, location\n    history with validity timespans against plan 51 period boundaries, a chronological event\n    list, born-here and died-here people from plan 63, related places from sourced part-of and\n    succession statements, a plan 58 How-we-know block and a plan 62 cite panel. Renames are\n    one page with a name history; distinct same-name places get disambiguated slugs or go to\n    the plan 34 review queue, never guessed; vague locations render as bounding boxes, never\n    false-precision pins. After plans 26, 32, 33, 36, 37, 38, 46, 47, 48, 49, 51, 58, 60, 62\n    and 63; before public launch; not a pilot blocker.\n\n
-41. **Topic hub pages: a front door for every subject the map covers (plan 65).** Events\n    have pages (plan 38), people have pages (plan 63), and places have pages (plan 64), but\n    subjects - the fourth axis readers actually search for - have no destination. Plan 65 adds\n    /topics/<slug> pages for editorial subjects: a scope statement of at most two sentences plus\n    the membership rule stated on the page, a map and chronological timeline of the topic's\n    events, key people and key places, subtopics and related topics from sourced statements, a\n    plan 58 How-we-know block, a plan 62 cite panel and a plan 61 follow button. Membership is\n    by sourced statement or editorial override with a review item, never by keyword matching or\n    category import; a topic needs five published events, a written rule, and an approved review\n    item. After plans 26, 32, 33, 37, 38, 41, 46, 47, 48, 49, 51, 52, 58, 60, 61, 62, 63 and 64;\n    before public launch; not a pilot blocker.\n\n## Open questions for James
+41. **Topic hub pages: a front door for every subject the map covers (plan 65).** Events\n    have pages (plan 38), people have pages (plan 63), and places have pages (plan 64), but\n    subjects - the fourth axis readers actually search for - have no destination. Plan 65 adds\n    /topics/<slug> pages for editorial subjects: a scope statement of at most two sentences plus\n    the membership rule stated on the page, a map and chronological timeline of the topic's\n    events, key people and key places, subtopics and related topics from sourced statements, a\n    plan 58 How-we-know block, a plan 62 cite panel and a plan 61 follow button. Membership is\n    by sourced statement or editorial override with a review item, never by keyword matching or\n    category import; a topic needs five published events, a written rule, and an approved review\n    item. After plans 26, 32, 33, 37, 38, 41, 46, 47, 48, 49, 51, 52, 58, 60, 61, 62, 63 and 64;\n    before public launch; not a pilot blocker.\n\n
+42. **Year pages: a front door for every year the map covers (plan 66).** Events have
+    pages (plan 38), people have pages (plan 63), places have pages (plan 64), and topics have
+    pages (plan 65), but time - the axis every reader navigates by - has no destination. Plan 66
+    adds /years/<year> pages as computed views over published events, people, and topics: a
+    chronological timeline, a map, born and died lists, key topics, and prev/next navigation,
+    plus a plan 58 How-we-know block, a plan 62 cite panel pinned to the plan 54 snapshot version,
+    and a plan 61 follow button. A year needs five published events or it 301-redirects to its
+    decade page (decade to century, century to millennium), with AD 999, 1700 BCE, and 4000 BCE
+    depth cutoffs; there is no year 0, and circa events sit in an "around this year" section,
+    never pinned to 1 January. No new table. After plans 26, 32, 33, 37, 38, 40, 41, 44, 46, 47,
+    48, 51, 56, 58, 60, 61, 62, 63, 64 and 65; before public launch; not a pilot blocker.
+
+
+43. **Search discoverability: segmented sitemaps, honest structured data, and a crawlable link
+    graph for the front-door pages (plan 67).** Plans 38 and 63-66 build thousands of server-rendered
+    front-door pages, but no plan owned whether a search engine ever finds them. Plan 67 adds one child
+    sitemap per page family via Next.js generateSitemaps(), with truthful lastmod from the plan 54 snapshot
+    and only gated pages listed; honest structured data per family (CollectionPage, Person, Place, no
+    schema.org/Event for historical events, since Google's event experience is for upcoming events and there
+    is no completed status); a crawlable internal link graph with a CI orphan check within six clicks of home;
+    and generated robots.txt plus canonicals. No new table, no new API endpoint. After plans 26, 32, 33, 37,
+    38, 40, 43, 44, 46, 47, 51, 54, 56, 58, 59, 60, 61, 62, 63, 64, 65 and 66; before public launch; not a
+    pilot blocker.
+
+
+44. **Search autocomplete and query assistance: typeahead suggestions, did-you-mean recovery, and
+    recent searches (plan 68).** Plan 20 makes search results typo-tolerant and plan 21 builds the search
+    bar, but nothing owns what happens while the user is still typing. Plan 68 adds one
+    /api/search/suggest endpoint with query-suggestion and direct-match sections, prefix first then trigram
+    over plan 20 indexes, APG combobox keyboard behaviour with focus in the input, did-you-mean recovery on
+    zero results (offer only, never silent correction), and device-local recent searches. No new table, no
+    new public API endpoint. After plans 19, 20, 21, 32, 40, 42, 43, 44, 46, 47, 63, 64, 65 and 66; before
+    public launch; not a pilot blocker.
+
+
+45. **Compare mode: two dates side by side on one screen (plan 69).** Plan 50 moves one cursor
+    through time, but the map shows one date at a time, so the reader's most basic question - what
+    changed here between then and now - has no answer on the map itself. Plan 69 adds two synced panes
+    sharing one viewport, one cursor date each from plan 50, each with its own plan 51 base map, plus a
+    what-changed list (counts per pane plus events in one pane but not the other) as the accessible and
+    honest form of the comparison, and both dates in the plan 31 share link. Stacked panes on narrow
+    screens, swipe mode deferred. After plans 30, 31, 32, 40, 42, 43, 44, 50 and 51; before public
+    launch; not a pilot blocker.
+
+
+46. **Classroom and educator mode: lesson-ready map views for teachers, no student accounts (plan 70).**
+    The index and backlog have zero classroom, teacher, educator, lesson, or school mentions: the map has
+    reader features but no shape a teacher can hand to thirty students. Plan 70 adds a lesson as a plan 52
+    collection plus a plan 41 journey plus teacher fields, a teacher link and a locked student link, one
+    prompt question per stop answered device-local only, and a printable black-and-white worksheet; no
+    student data ever reaches the server. After plans 31, 40, 41, 42, 43, 44, 52, 57, 62 and 69; an
+    audience bet, not a launch blocker.
+
+
+47. **Events near me: find history where you are standing (plan 71).**
+    The index and backlog have zero mentions of near, nearby, geolocation, or where-I-am: the map is
+    pan-to-discover, and a reader standing in a town square has no way to ask what happened where they
+    are standing. Plan 71 adds one tap, one sentence, then the browser prompt, a PostGIS radius query
+    nearest first (walking 1 km, neighbourhood 5 km, driving 25 km) with honest widening and a plan 60
+    coverage note in thin areas, and a manual plan 68 place picker when location is denied; coordinates
+    live in memory for the session only, never stored, logged, or put in a URL. After plans 30, 36, 38,
+    40, 42, 43, 44, 46, 57, 60, 64 and 68; before public launch; not a pilot blocker.
+
+
+48. **Change notifications: webhooks for API consumers (plan 72).**
+    The index and backlog have zero mentions of webhook, notification, subscription, or change feed: plan 59 gives
+    consumers a read API and plan 54 gives them monthly snapshots, but between snapshots the only way to learn an
+    event changed is to poll. Plan 72 adds five plan 37 event types, small payloads that point at the plan 59 API
+    instead of a second copy of the data, Standard Webhooks HMAC signatures with per-endpoint secrets, per-endpoint
+    BullMQ queues on the Svix retry schedule with a DLQ and a 5-day disable policy, and filtered subscriptions
+    reusing the plan 30 query, all managed self-serve under the plan 59 key. After plans 33, 34, 37, 43, 54, 59
+    and 62; before public launch; not a pilot blocker.
+
+
+49. **What's new: recently added events (plan 73).** The
+    index and backlog have zero mentions of recent, recently added, what's new, or random: plan 61 gives a
+    reader a weekly digest for a place or period they set up a follow for, plan 56 gives an RSS feed for one
+    day of the year, and plan 72 pushes changes to API consumers, but a reader who just opens the map has no
+    way to see what arrived lately. Plan 73 adds /new, a reverse-chronological list of first-published events
+    for the last 30 days with week-by-week paging, a device-local new-since-your-last-visit marker and home-page
+    count badge, new-here slices reusing the plan 30 query, an RSS feed in the plan 56 shape, and a text New
+    badge on pins and search results for 30 days. Corrections, merges, and re-publishes are never new, and
+    tombstoned events drop out. After plans 30, 31, 33, 37, 38, 40, 43, 46, 56, 59, 60, 61 and 67; before
+    public launch; not a pilot blocker.
+
+
+50. **Offline map: use the map with no signal (plan 74).** The
+    index and backlog have zero mentions of offline, PWA, install, service worker, or no signal: plan 42 covers
+    the mobile map experience but assumes a live connection, plan 43 covers server-side protection, and plan 70
+    covers classroom use but assumes the field has wifi. Plan 74 adds an installable PWA with a service worker
+    (Workbox via the maintained @ducanh2912/next-pwa fork or Serwist), three caches with three strategies (app
+    shell precached, tiles runtime CacheFirst with hard bounds, event data NetworkFirst keyed on the plan 30
+    query), explicit offline packs with size estimates and progress, offline honesty on every cached view with a
+    last-updated date and plan 37 tombstone revalidation, queued plan 39/53 submissions synced on reconnect,
+    tile-provider terms respected, and the PMTiles range-request rule (never precache a .pmtiles archive). After
+    plans 30, 38, 40, 42, 43, 51, 59, 70 and 71; before public launch; not a pilot blocker.
+
+
+51. **Non-Gregorian calendars: Hijri, Hebrew, and Chinese lunar dates on the map (plan 75).** Plan 47 deferred
+    this on purpose (a conversion table is a later plan, not this one); this is that later plan. Plan 75 stores
+    the source calendar, the verbatim source date string, and the conversion method per event, derives plan 32
+    Gregorian bounds from the conversion, and shows dual dates with the original first and the variant named
+    (Umm al-Qura by default for Hijri, tabular fallback outside 1300-1600 AH). Converters disagree by a day
+    across variants, so the page names its variant and shows the alternative in the How-we-know block;
+    unconvertible dates go to the plan 34 review queue, never guessed. After plans 26, 32, 33, 34, 37, 38, 40,
+    47, 58 and 62; before public launch; not a pilot blocker.
+
+
+52. **Citable queries: stored map views and searches with persistent identifiers (plan 76).** Plan 62 deferred
+    this on purpose (a query citation is a later plan, after this one proves the per-event mechanism); this is
+    that later plan. Plan 76 stores the executed query with its timestamp and result-set hash under a
+    version-pinned /q/ permalink, re-executable against plan 37's version rows, with drift reported on verify.
+    A share link (plan 31) returns whatever the map holds now; a snapshot (plan 54) freezes the rows but not
+    the question; a stored query proves what the question returned, hash to hash. Minting is one human click
+    on the page that shows the set, capped per IP per day under plan 43, with no API minting in v1. After plans
+    26, 30, 31, 32, 37, 38, 43, 44, 54, 59, 62 and 67; before public launch; not a pilot blocker.
+
+
+53. **History of this event: what changed, when, and why (plan 77).** Plan 37 stores a version row for
+    every publish and plan 62 pins citations to a version, but no plan showed a reader what changed between
+    two versions. Plan 77 adds /events/<slug>/history: plan 37 versions newest-first with change class and a
+    one-sentence reason, field-by-field diff of any two versions in detail-page order (old/new labelled in text,
+    never color alone), every version linked to its plan 62 ?v= permalink, merges relocating history with the
+    relocation recorded, tombstoned events keeping their history visible, no author names and no restore button
+    in v1, rapid re-publishes coalesced inside the plan 37 settle window. After plans 26, 32, 33, 37, 38, 39,
+    43, 44, 48, 58, 59 and 62; before public launch; not a pilot blocker.
+
+\n54. **Print and PDF: a paper version of the map (plan 78).** Every front-door page is server-rendered and\n    citable, but no plan owned what happens when a reader presses Ctrl+P. Plan 78 adds one print stylesheet\n    for every page, the map printed as a static image (OpenLayers canvas flattened at print time, or plan\n    70's cached static snapshot) with title, scale bar, legend, cursor date and print date, plus the plan\n    40 semantic list below it, a plan 62 cite line, page URL and version id in the footer of every printed\n    page, black-and-white-safe with no information carried by color alone. Browser print-to-PDF is the PDF\n    in v1; no server-side PDF generation, no screenshot service, no second layout. After plans 32, 33, 37,\n    38, 40, 43, 44, 51, 58, 62, 63, 64, 65, 66, 70 and 77; before public launch; not a pilot blocker.\n\n\n55. **First visit: teach the map without a tour (plan 79).** Every front-door page is server-rendered and\n    every control is designed, but no plan owned what a first-time reader sees before they know what the map\n    is for. Plan 79 sets the default tour length at zero: smart defaults land a bare arrival on a populated\n    view (a busy year and place from plan 60 coverage), at most three just-in-time coach marks tied to one\n    visible control each, empty states that name the next action, and an opt-in five-step tour that ends on\n    an event, never an automatic carousel or video. Seen-state is one versioned localStorage store shared\n    by the map, the front-door pages, and the embed, with no accounts and no server table; plan 44 counts\n    first visits and aggregate time to first event open as plan 45 launch-gate evidence. After plans 30, 31,\n    38, 40, 41, 42, 44, 47, 50, 52, 56, 61, 63, 64, 65, 66, 67 and 68; before public launch; not a pilot\n    blocker.\n\n\n56. **Calendar feeds: history in the reader's own calendar (plan 80).** No plan owned the calendar as a delivery\n    surface: plan 56 is a page to visit, plan 61 is a digest to read, and plan 72 is a machine feed, but nothing\n    turned a published event into a calendar event. Plan 80 ships two shapes under RFC 5545: a subscribe-once\n    webcal feed of the plan 56 day set (top ten per day, yearly RRULE, all-day dates only) emitted with the\n    plan 54 snapshot, and a one-event .ics download from every plan 38 detail page. UIDs are deterministic from\n    the event's stable id with SEQUENCE bumps on change; merged and tombstoned events drop at the next snapshot.\n    Year-only and circa events are excluded (never pinned to 1 January), births and deaths are out of v1,\n    link-only Britannica rows stay link-only, and non-Gregorian dates ship as Gregorian equivalents per plan 75.\n    No alarms, no invites, no per-follow feed in v1. After plans 26, 32, 33, 37, 38, 43, 44, 54, 56, 58, 59,\n    62 and 75; before public launch; not a pilot blocker.\n\n## Open questions for James
 
 1. Britannica: coordinate enrichment via Wikidata matching (pins), or
    display-layer links only?
@@ -674,3 +802,196 @@ item; note your branch in the item when you start so two agents don't collide.
 107. Topic-page bar: five published events (the plan 63/64
     floor), or higher (ten) to keep the directory from
     filling with thin pages?
+108. Living people: list birth years of living people on
+    year pages (year only, no month or day, per plan 63),
+    or exclude living people from the births section
+    entirely?
+109. Decade convention: the 1940s as 1940-1949 (common
+    usage) or strict ordinal decades 1941-1950?
+110. Current year: publish a "so far this year" page for
+    the in-progress year, or only completed years?
+111. Instant indexing: ping IndexNow (or the equivalent)
+    on each publish so new pages are found in hours, or
+    rely on sitemaps plus crawl and measure whether that
+    is enough before adding a ping dependency?
+112. Sitemap priority: weight priority by plan 46
+    significance band (key events and their pages first)
+    or keep it flat within a family and let lastmod do
+    the work?
+113. Year-page structured data: CollectionPage only (the
+    year as a collection), or also an ItemList with each
+    event as a ListItem so search engines see the year's
+    contents without fetching the page?
+114. Empty-field focus: show recent searches when the
+    box is focused with nothing typed, or keep the
+    dropdown strictly for typed prefixes and show recents
+    only after the first character?
+115. Did-you-mean threshold: keep v1 as an offer the reader
+    clicks, or auto-run the corrected query when
+    similarity is very high (say above 0.7) so a
+    one-letter typo never shows a zero-result page at all?
+116. Semantic suggestions: once plan 23 lands, should the
+    dropdown include a semantic "related to your query"
+    row, or stay lexical-only so every suggestion is
+    explainable as "starts with" or "close to" what was
+    typed?
+117. Swipe mode: ship side-by-side only in v1, or
+    also build the draggable-divider swipe (one map, the
+    later layer clipped at the divider) in the same release
+    so readers can pick their comparison shape?
+118. Date presets: offer one-click pairs (1900 vs 2000,
+    before and after a war, a place's first vs last event
+    year) or leave date-picking entirely free-form and let
+    plan 44 show which pairs readers actually type?
+119. Place-page entry: when a reader opens compare from a
+    plan 64 place page, should the panes default to that
+    place's first and last event years, or to the reader's
+    last-used pair?
+120. Classrooms as a launch audience, a post-launch
+    audience, or not an audience at all? This plan is an
+    audience bet, and if the answer is not an audience,
+    nothing here needs building, because every piece it
+    builds on ships anyway.
+121. Student answers: device-local only in v1, or should
+    a teacher ever be able to collect them? Collecting
+    answers means named student records, which is a
+    different product with a different privacy posture.
+122. Standards alignment: free-text line in v1, or map
+    lessons to a real standards set (C3 Framework, state
+    standards) before shipping, and if so, which set first?
+123. Default radius: walking (1 km), neighbourhood
+    (5 km), or driving (25 km), and fixed steps or a free
+    slider? Fixed steps keep the cache and the analytics
+    simple; a slider lets a reader ask for exactly their
+    street.
+124. Share links: should a shared near search re-ask for
+    location when opened, or share the place (plan 64)
+    instead? Raw coordinates in a URL leak into history,
+    server logs, and referers, so the answer is never the
+    coordinates.
+125. Offline near-me: should the plan 57 offline pack
+    include events within a radius of a saved home, or does
+    near-me need signal, full stop? A home radius means the
+    map holds a home location, which is a bigger privacy
+    decision than the session-only search this plan ships.
+126. Retry window: the Svix schedule (about 27
+    hours, eight attempts) or Stripe's longer one (up to
+    three days)? The shorter window fails faster and keeps
+    the DLQ small; the longer one survives a weekend outage.
+127. Payload size: minimal (id, version, changed fields,
+    links, fetch the record) or a full event snapshot in
+    the payload? Minimal keeps the signing surface small
+    and the link-only rule trivial; a snapshot saves the
+    consumer a fetch per event.
+128. Ordering: add a per-endpoint sequence number in v1 so
+    consumers can detect gaps, or leave ordering to the
+    version id and the fetch? A sequence number is cheap
+    to add now and expensive to add later, once consumers
+    have built around its absence.
+129. Window: 30 days of "new", or longer (60 or
+    90)? A longer window shows more on a slow week but
+    the badge means less; a shorter one stays honest
+    about what is actually fresh.
+130. Home-page badge: show the "new since your last
+    visit" count on the home page in v1, or keep /new a
+    page you go to on purpose? The badge is the main
+    reason a reader comes back; it is also the main new
+    chrome on the home page.
+131. Random event: add a "Surprise me" button that opens
+    a random published event alongside /new, or keep
+    discovery to the chronological list only? Random is
+    cheap (one indexed random pick, band-weighted or
+    uniform) and is the classic way a reader who has no
+    question finds one.
+132. Download scope: opportunistic caching of
+    visited areas only, or explicit per-area packs in
+    v1? Packs are more work but are the only honest way
+    to promise offline use before a trip; opportunistic
+    caching alone means the first offline visit is a
+    gamble.
+133. Staleness: how long may cached event data sit
+    before the app stops showing it as current and
+    forces a refresh or labels it stale? Seven days,
+    thirty days, or no limit until the reader
+    refreshes?
+134. Field-trip sizing: is the v1 offline pack sized
+    for a teacher downloading one area before a trip
+    (plan 70), or for a reader browsing anywhere? The
+    answer sets the pack size cap and the default zoom
+    range.
+135. Hijri variant: Umm al-Qura as the default
+    (Saudi official, what most readers' converters
+    show, with tabular fallback outside 1300-1600
+    AH), or tabular civil everywhere for one
+    deterministic rule? Tabular is deterministic
+    everywhere but disagrees with Umm al-Qura on
+    about 56 percent of days.
+136. Persian (Jalali): join v1 alongside Hijri,
+    Hebrew, and Chinese lunar, or a follow-up plan?
+    The libraries exist (Intl persian, jdatetime),
+    but its leap-year rule needs its own validation
+    set.
+137. Display: dual dates everywhere (event page,
+    map popup, search results, year page), or
+    Gregorian primary with the original calendar on
+    the detail page only?
+138. DOIs: mint DataCite DOIs for stored queries
+    now, or is the /q/ permalink enough until
+    question 97 is decided? A DOI needs a
+    membership, a prefix, and a metadata feed; the
+    permalink already resolves forever.
+139. Public by default or unlisted: is a stored
+    query's landing page discoverable (listed in a
+    public registry of cited queries) or only
+    reachable through its link? A registry aids
+    reproducibility but invites mint-spam to show
+    up in it.
+140. Retention: are stored queries permanent, or do
+    unreferenced ones expire after some years? A
+    citation must never 404, but an unlinked mint
+    is storage forever.
+141. Restore: should staff be able to restore an
+    earlier version through the plan 34 review queue,
+    or is the rule corrections-only forward, never
+    backwards, even for staff?
+142. Attribution per version: show the source
+    (Wikidata QID, Britannica link-only) that
+    supplied each version on every history row, or
+    only the change class and reason on the list,
+    with sources on the diff?
+143. Depth: full version list forever, or only the
+    last 20 versions with older ones collapsed into
+    a summary ("12 earlier versions, first published
+    <date>")?
+144. Print scope in v1: whole current map view
+    (viewport plus time window) as one sheet, or
+    detail and list pages only, with the map view
+    following later?
+145. Map image: live canvas export flattened at
+    print time, or the server-rendered static
+    snapshot (plan 70 pattern) so the printed map
+    always matches the cited version?
+146. Print footer: full plan 62 citation on every
+    printed page, or the full citation on the first
+    page with a short cite line after?
+147. Auto-show or opt-in: show the short tour
+    automatically on a first visit, or keep the map
+    bare and offer "Take the tour" as a visible
+    button only?
+148. First landing: open first-time readers on a
+    curated starting view (a busy year and place)
+    or on their own location or today's date
+    (plan 56)?
+149. Coach-mark budget: cap just-in-time hints at
+    three per surface, or let plan 44 drop-off data
+    set the cap after launch?
+150. Feed scope: top ten events per day (the plan 56
+    set), or every published event with a month and
+    day, even if some days hold hundreds at scale?
+151. Births and deaths: keep the v1 feed events-only
+    (matching plan 56), or ship separate births and
+    deaths feeds alongside it?
+152. Leap day: a 29 February event recurs only in
+    leap years under a yearly RRULE, so it is absent
+    three years in four; add a 28 February or 1 March
+    occurrence in non-leap years, or leave it absent?
