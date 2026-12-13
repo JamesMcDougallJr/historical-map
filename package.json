@@ -25,7 +25,8 @@
     "test:e2e:real:reset-db": "tsx scripts/reset-test-db.ts",
     "type-check:all": "nx run-many -t type-check",
     "build:all": "nx run-many -t build",
-    "graph": "nx graph"
+    "graph": "nx graph",
+    "years:verify": "tsx scripts/verify-years.ts"
   },
   "dependencies": {
     "@allmaps/openlayers": "^1.0.0-beta.84",
