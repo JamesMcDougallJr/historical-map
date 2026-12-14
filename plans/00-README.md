@@ -653,6 +653,19 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     56, 58, 59, 62 and 75; before public launch;
     not a pilot blocker.
 
+72. [81-landing-the-66-80-stack.md](./81-landing-the-66-80-stack.md) -
+    landing the 66-80 stack: merge order, gates,
+    and a freeze on new surface plans (2026-12-14):
+    PR #21 merges first, PR #22 E2E failure triaged
+    and labelled, James reviews plan 66, then 67-80
+    drain bottom-up one PR at a time, each
+    re-verified on its real base, with cut criteria
+    decided in advance; plan 57 folds into plan 74;
+    no new surface plans until the stack lands or
+    is cut to a named remainder. Ahead of every
+    other backlog step; plan 26 pilot proceeds in
+    parallel.
+
 > **Groq cannot embed, and Bedrock is not in the default region.** Groq exposes no embedding
 > models at all, so 12 adds AWS Bedrock alongside it — and the account's configured region
 > (`us-west-1`) carries only one embedding model against us-west-2's five. Both verified
