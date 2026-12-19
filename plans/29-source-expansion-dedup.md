@@ -6,6 +6,9 @@
 - 2026-10-23 - Created from the standing directives (2026-10-20: more ingest
   sources, curl/web ingestor; 2026-10-21: Britannica link-only). Catalogs three
   new concrete sources vetted 2026-10-23.
+- 2026-12-18 - Source re-check: SlashYear (plan 27) should jump
+  Muffinlabs as source #3; OHM tiles now Martin + TileJSON; GDELT
+  bulk-files-only if it ever lands. See the re-check section below.
 - 2026-10-23 - Dedup engine settled by James: **Jev** (TypeSafe AI decision
   model) makes the pairwise same-event calls, per plan 11's
   `JEV_PUBLISH_DEDUP_ENABLED` design and plan 13's judge stage, behind cheap
@@ -108,6 +111,54 @@ CC BY 4.0 for contributed datasets - attribute in the data layer.
 4. Source #4: pick between GDELT (modern freshness) and a second text source;
    Britannica coordinate enrichment (plan 28, option b) is the first consumer
    of the dedup story.
+
+## Source re-check (verified 2026-12-18)
+
+The source list above was vetted 2026-10-23. Re-checked 2026-12-18,
+during the plan 81 freeze (which redirects daily research to
+ingestion); all three sources are still live, but two design facts
+changed and one sequencing assumption is now stale:
+
+- **SlashYear should jump Muffinlabs as source #3.** Plan 27's
+  2026-12-17 re-check found SlashYear publishes its whole corpus as
+  gzipped NDJSON dumps, free including redistribution, with entity
+  timelines carrying Wikidata ids and every entry citing the exact
+  Wikipedia revision it was quoted from. Against that, Muffinlabs
+  (still live, keyless `/date/{month}/{day}`, CC BY-SA 3.0 stated on
+  the site) has no coordinates, no entity ids, and no revision
+  citations, so it forces the geoparsing problem (plan 36) before
+  dedup has a shared identifier to block on. SlashYear inverts that:
+  dedup against the plan 26 pilot blocks on Wikidata ids first, and
+  geoparsing arrives later with a text source that actually needs
+  it. Muffinlabs does not leave the list - it demotes to a coverage
+  cross-check for the plan 56 on-this-day surface and a cheap
+  second opinion on day-page completeness. Sequencing step 2 above
+  should read SlashYear; the Muffinlabs adapter moves after dedup.
+- **OpenHistoricalMap tiles moved to Martin + TileJSON.** OHM
+  migrated its tile server from Tegola to Martin on 2026-04-14 and
+  published the official tilesets as TileJSON on 2026-04-16
+  (OpenHistoricalMap news, OSM wiki). The tile URL templates above
+  still resolve, but plan 51's boundary-overlay tier should consume
+  the TileJSON documents rather than hardcoding templates, and any
+  Tegola-specific assumptions in older notes are void. Martin is
+  already in this repo's stack (the e2e tile server), so the
+  operational model is familiar. A quality/coverage stats dashboard
+  (2026-04-01) also gives plan 51 a measured-coverage source instead
+  of anecdote.
+- **GDELT deferral strengthened; bulk files or nothing.** The GEO
+  2.0 API answered HTTP 404 in November 2026 checks, and the DOC
+  2.0 API returned 429s under its own one-request-per-5-seconds
+  guidance in December 2026 checks, while the raw 15-minute files
+  at data.gdeltproject.org answered normally. If GDELT ever lands,
+  it lands bulk-first per plan 27's rule - master file list plus
+  zipped TSV diffs - and never as a DOC/GEO API dependency. The
+  CAMEO mapping cost is unchanged, so the deferral past source #4
+  stands.
+
+No change to the dedup design: Jev pairwise judging behind
+deterministic blocking, cached pair decisions, per plans 11 and 13.
+The curated 44 remain slated for deletion once ingestion validates,
+per the standing directive; nothing here preserves them.
 
 ## Testing
 
