@@ -83,7 +83,12 @@ test("the read API returns the year with its gate status", async ({
 });
 
 test("the sitemap lists only gated pages", async ({ request }) => {
-  const response = await request.get("/sitemap.xml");
+  // Plan 67: /sitemap.xml is an index; gated rollups live in their segment.
+  const index = await request.get("/sitemap.xml");
+  expect(index.ok()).toBeTruthy();
+  expect(await index.text()).toContain("/sitemap/rollups.xml");
+
+  const response = await request.get("/sitemap/rollups.xml");
   expect(response.ok()).toBeTruthy();
   const xml = await response.text();
   expect(xml).toContain("/decades/1860s");
