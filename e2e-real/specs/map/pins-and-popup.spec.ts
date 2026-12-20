@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "../../fixtures/test";
 import { findHoverPixel } from "../../../e2e/fixtures";
 import { FX_LOCATIONS } from "../../fixtures/seed-data";
 import { waitForRealMapReady } from "../../fixtures/map-ready";
