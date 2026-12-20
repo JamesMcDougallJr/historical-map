@@ -16,6 +16,8 @@ import {
   centuryWindow,
   decadeWindow,
   millenniumWindow,
+  yearSlug,
+  formatYear,
   type TimeWindow,
   type WindowEvent,
 } from "../../../lib/years";
@@ -191,8 +193,16 @@ export function TimePageView({
           {events.total} published event{events.total === 1 ? "" : "s"} on the
           map.
         </p>
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap items-center gap-4">
           <FollowButton kind={win.kind} slug={win.slug} label={win.label} />
+          <Link
+            href={`/compare?a=${yearSlug(win.startYear)}`}
+            className="text-sm underline"
+          >
+            {win.kind === "year"
+              ? `Compare ${win.label} with another year`
+              : `Compare from ${formatYear(win.startYear)} with another year`}
+          </Link>
         </div>
       </header>
 

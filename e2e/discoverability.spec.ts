@@ -92,6 +92,9 @@ test("a gated page carries CollectionPage JSON-LD, never Event", async ({
 test("every sitemap page is reachable by following links from home", async ({
   request,
 }) => {
+  // The crawl requests every reachable page, and on the dev server each new
+  // route compiles on first hit, so this one test needs more than the default.
+  test.setTimeout(120_000);
   // Collect the gated paths from the segments that have pages today.
   const paths = new Set<string>();
   for (const segment of ["static", "years", "rollups"]) {
