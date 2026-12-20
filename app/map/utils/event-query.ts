@@ -62,7 +62,16 @@ export function parseEventQuery(params: URLSearchParams): EventQuery {
   return query;
 }
 
-/** Year of an ISO date string, for in-memory filtering. */
+/**
+ * Year of an ISO date string, for in-memory filtering.
+ *
+ * Read from the string, not through `Date`: `new Date("1850-01-01")` is UTC
+ * midnight, so `getFullYear()` gave 1849 anywhere west of Greenwich, and a
+ * BCE date ("-0490-09-12") is an Invalid Date to most parsers, so its event
+ * fell out of every year filter.
+ */
 export function eventYear(date: string): number {
-  return new Date(date).getFullYear();
+  const match = /^([+-]?\d{1,6})(?:-|$)/.exec(date.trim());
+  if (match) return Number(match[1]);
+  return new Date(date).getUTCFullYear();
 }

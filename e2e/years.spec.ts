@@ -2,7 +2,10 @@
 // the rollup redirect chain, the year-zero rule, and the read API.
 //
 // These are server-rendered from data/map-data.json, so no fetch mocking is
-// needed — the dev server the config starts serves the real seed. The seed
+// needed — the dev server the config starts serves the real seed (the config
+// blanks POSTGRES_URL so CI's database never stands in for it). Page titles
+// are matched at level 1 because the born, died and topics headings repeat
+// the window's name. The seed
 // has no year with five events, so the index honestly shows no year pages
 // and the gated rollups (1860s, 19th/20th centuries, 2nd millennium) are
 // where the pages live. The gate math itself is covered by
@@ -28,12 +31,12 @@ test("the /years index lists gated rollups and no thin years", async ({
 });
 
 test("a thin year rolls up to its century page", async ({ page }) => {
-  // 1945 has no seeded events; the 1940s is below the gate too, so the
+  // 1955 has no seeded events; the 1950s is below the gate too, so the
   // chain lands on the 20th century page rather than a stub.
-  await page.goto("/years/1945");
+  await page.goto("/years/1955");
   await expect(page).toHaveURL(/\/centuries\/20th-century$/);
   await expect(
-    page.getByRole("heading", { name: "20th century" }),
+    page.getByRole("heading", { level: 1, name: "20th century" }),
   ).toBeVisible();
   await expect(page.getByText("The 20th century: 1901-2000")).toBeVisible();
 });
@@ -42,7 +45,7 @@ test("a gated decade page states its convention and lists its events", async ({
   page,
 }) => {
   await page.goto("/decades/1860s");
-  await expect(page.getByRole("heading", { name: "1860s" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "1860s" })).toBeVisible();
   await expect(page.getByText("The 1860s: 1860-1869")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Timeline" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "How we know" })).toBeVisible();

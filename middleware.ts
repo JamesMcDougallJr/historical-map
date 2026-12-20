@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAuth0 } from "./lib/auth/auth0";
 
 // ---------------------------------------------------------------------------
 // Bot filtering — block scanners/scrapers that self-identify via User-Agent
@@ -78,8 +79,16 @@ function buildCSP(nonce: string): string {
 // ---------------------------------------------------------------------------
 // Middleware
 // ---------------------------------------------------------------------------
-export function middleware(request: NextRequest): NextResponse {
+export async function middleware(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
+
+  // 0. Auth0 login (only when configured). The SDK serves /auth/login,
+  // /auth/callback, /auth/logout and /auth/profile itself; on every other
+  // route it only refreshes the session cookie, which is carried onto our
+  // response at the end.
+  const auth0 = getAuth0();
+  const authResponse = auth0 ? await auth0.middleware(request) : null;
+  if (authResponse && pathname.startsWith("/auth/")) return authResponse;
   const isApiRoute = pathname.startsWith("/api/");
 
   // The MCP connector is spoken to by MCP clients and proxies (mcp-remote, the
@@ -127,6 +136,10 @@ export function middleware(request: NextRequest): NextResponse {
 
   response.headers.set("x-nonce", nonce);
   response.headers.set("Content-Security-Policy", buildCSP(nonce));
+
+  for (const cookie of authResponse?.headers.getSetCookie() ?? []) {
+    response.headers.append("set-cookie", cookie);
+  }
 
   return response;
 }

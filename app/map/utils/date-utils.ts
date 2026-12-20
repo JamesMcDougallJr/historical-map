@@ -59,8 +59,10 @@ export function formatDate(
   dateText?: string,
 ): string {
   const parts = isoDate.split("-");
-  const year = parts[0];
-  if (!year) return isoDate;
+  const isoYear = parts[0];
+  if (!isoYear) return isoDate;
+  // ISO years are zero-padded ("0079"); readers expect "79".
+  const year = /^\d+$/.test(isoYear) ? String(Number(isoYear)) : isoYear;
 
   switch (precision) {
     case "decade":
