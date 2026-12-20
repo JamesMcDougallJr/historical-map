@@ -19,6 +19,10 @@ interface RateLimitConfig {
 const RATE_LIMITS: Record<string, RateLimitConfig> = {
   "/api/parse-pdf": { maxRequests: 3, windowMs: 60_000 },
   "/api/parse": { maxRequests: 10, windowMs: 60_000 },
+  // Plan 71/43: the near radius query is cheap and a bot could walk the
+  // map one circle at a time, so it gets its own per-IP limit. A reader
+  // tapping Near me and changing radius a few times stays far under it.
+  "/api/data/near": { maxRequests: 30, windowMs: 60_000 },
 };
 
 // Bounded map to prevent unbounded memory growth

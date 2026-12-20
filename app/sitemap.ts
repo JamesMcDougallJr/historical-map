@@ -26,6 +26,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: `${base}/years`, lastModified },
+    // Plan 71: the near-me front door. The page itself carries no
+    // coordinates; a crawler (or a shared link) re-asks on open.
+    { url: `${base}/near`, lastModified },
     ...gated,
   ];
 }
