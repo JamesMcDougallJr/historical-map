@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../../fixtures/test";
 import path from "node:path";
 
 // /api/parse (regex/structured parsers) and /api/parse-pdf (unpdf) do not

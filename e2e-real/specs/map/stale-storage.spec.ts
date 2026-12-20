@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../../fixtures/test";
 import { PIN_LAT, PIN_LON, PIN_SPACING_DEG } from "../../../e2e/fixtures";
 import { deleteLocation, upsertLocation } from "../../../lib/postgres-storage";
 import { waitForRealMapReady } from "../../fixtures/map-ready";
