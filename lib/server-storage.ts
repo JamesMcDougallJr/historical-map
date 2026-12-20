@@ -11,8 +11,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import type {
+  EventChangeClass,
   EventGroup,
+  EventSnapshot,
   EventSource,
+  EventVersionMeta,
   HistoricalEventsData,
   HistoricalEvent,
   HistoricalLocation,
@@ -23,6 +26,15 @@ import {
   type EventSearchResult,
 } from "../app/map/utils/event-query";
 import * as pg from "./postgres-storage";
+import {
+  defaultReason,
+  diffSnapshots,
+  fieldsTouched,
+  publishedFields,
+  snapshotEvent,
+  validateVersionMeta,
+} from "./event-history";
+import { recordEventVersion } from "./event-history-store";
 
 const DATA_PATH =
   process.env["MAP_DATA_PATH"] ?? path.resolve("data/map-data.json");
@@ -35,6 +47,71 @@ const DEFAULT_DATA: HistoricalEventsData = {
 
 function usePostgres(): boolean {
   return Boolean(process.env["POSTGRES_URL"]);
+}
+
+// ── Event version recording (plan 77) ───────────────────────────────────────
+//
+// Every event create/update/delete that passes through this layer appends
+// a version row (see lib/event-history-store.ts for the contract plans 72
+// and 76 build on). Callers may pass EventVersionMeta to supply the real
+// change class and one-sentence reason (an approved correction, a merge);
+// without it an honest default is derived from what actually changed.
+// A write that changes no published field records nothing, so the history
+// never fills with no-op rows. Bulk paths (writeData here, seed-db
+// against Postgres directly) bypass recording on purpose: seed and
+// restored events have empty history until next edited, never a
+// fabricated backdated first-publish row.
+
+/** One currently published event with its location, or null. */
+export async function getEventWithLocation(
+  eventId: string,
+): Promise<{ event: HistoricalEvent; location: HistoricalLocation } | null> {
+  if (usePostgres()) return pg.getEventWithLocation(eventId);
+  for (const location of readFileData().locations) {
+    const event = location.events.find((e) => e.id === eventId);
+    if (event) return { event, location };
+  }
+  return null;
+}
+
+async function snapshotBefore(
+  eventId: string,
+): Promise<EventSnapshot | null> {
+  const found = await getEventWithLocation(eventId);
+  return found ? snapshotEvent(found.event, found.location) : null;
+}
+
+/**
+ * Records one publish. `before` is the pre-write snapshot (null for a
+ * first publish); `after` is what is now published (for a tombstone, the
+ * last published snapshot). Skips no-op writes unless the class itself
+ * is the news (merge, split, tombstone).
+ */
+async function recordPublish(
+  before: EventSnapshot | null,
+  after: EventSnapshot,
+  meta: EventVersionMeta | undefined,
+  defaultClass: EventChangeClass,
+): Promise<void> {
+  const changeClass = meta?.changeClass ?? defaultClass;
+  const touched = before
+    ? fieldsTouched(diffSnapshots(before, after))
+    : publishedFields(after);
+  const classIsNews =
+    changeClass === "merge" ||
+    changeClass === "split" ||
+    changeClass === "tombstone";
+  if (before && touched.length === 0 && !classIsNews) return;
+  await recordEventVersion({
+    eventId: after.event.id,
+    snapshot: after,
+    changeClass,
+    reason: meta?.reason?.trim() || defaultReason(changeClass, touched),
+    fieldsTouched: touched,
+    relatedEventId: meta?.relatedEventId,
+    relatedEventTitle: meta?.relatedEventTitle,
+    origin: meta?.origin,
+  });
 }
 
 // ── JSON file backend ───────────────────────────────────────────────────────
@@ -97,6 +174,10 @@ export async function readData(): Promise<HistoricalEventsData> {
   return usePostgres() ? pg.readData() : attachGroupIds(readFileData());
 }
 
+/**
+ * Bulk replace (seed / restore). Deliberately records no event versions:
+ * see the version-recording note above.
+ */
 export async function writeData(data: HistoricalEventsData): Promise<void> {
   if (usePostgres()) return pg.writeData(data);
   writeFileData(data);
@@ -112,43 +193,129 @@ export async function getLocation(
   return (await getLocations()).find((l) => l.id === id);
 }
 
-export async function upsertLocation(loc: HistoricalLocation): Promise<void> {
-  if (usePostgres()) return pg.upsertLocation(loc);
-
-  const data = readFileData();
-  const idx = data.locations.findIndex((l) => l.id === loc.id);
-  if (idx >= 0) {
-    data.locations[idx] = loc;
-  } else {
-    data.locations.push(loc);
+export async function upsertLocation(
+  loc: HistoricalLocation,
+  meta?: EventVersionMeta,
+): Promise<void> {
+  validateVersionMeta(meta);
+  const before = new Map<string, EventSnapshot | null>();
+  for (const event of loc.events) {
+    before.set(event.id, await snapshotBefore(event.id));
   }
-  writeFileData(data);
+  // File backend replaces the location wholesale, so events it held that
+  // the upsert omits are deleted there. Postgres insert is additive and
+  // keeps them. Record tombstones only where the delete really happens.
+  const omitted: EventSnapshot[] = [];
+  if (!usePostgres()) {
+    const existing = readFileData().locations.find((l) => l.id === loc.id);
+    const kept = new Set(loc.events.map((e) => e.id));
+    for (const event of existing?.events ?? []) {
+      if (!kept.has(event.id) && existing) {
+        omitted.push(snapshotEvent(event, existing));
+      }
+    }
+  }
+
+  if (usePostgres()) {
+    await pg.upsertLocation(loc);
+  } else {
+    const data = readFileData();
+    const idx = data.locations.findIndex((l) => l.id === loc.id);
+    if (idx >= 0) {
+      data.locations[idx] = loc;
+    } else {
+      data.locations.push(loc);
+    }
+    writeFileData(data);
+  }
+
+  for (const event of loc.events) {
+    const prior = before.get(event.id) ?? null;
+    // Postgres insert is ON CONFLICT DO NOTHING, so an existing event
+    // keeps its old fields there; record what is actually published
+    // after the write, not what the caller asked for.
+    const after =
+      (await snapshotBefore(event.id)) ?? snapshotEvent(event, loc);
+    await recordPublish(
+      prior,
+      after,
+      meta,
+      prior ? "correction" : "first-publish",
+    );
+  }
+  for (const snapshot of omitted) {
+    await recordPublish(snapshot, snapshot, meta, "tombstone");
+  }
 }
 
-export async function deleteLocation(id: string): Promise<boolean> {
-  if (usePostgres()) return pg.deleteLocation(id);
+export async function deleteLocation(
+  id: string,
+  meta?: EventVersionMeta,
+): Promise<boolean> {
+  validateVersionMeta(meta);
+  const existing = await getLocation(id);
+  const snapshots = (existing?.events ?? []).map((event) =>
+    snapshotEvent(event, existing!),
+  );
 
-  const data = readFileData();
-  const before = data.locations.length;
-  data.locations = data.locations.filter((l) => l.id !== id);
-  if (data.locations.length === before) return false;
-  writeFileData(data);
+  let deleted: boolean;
+  if (usePostgres()) {
+    deleted = await pg.deleteLocation(id);
+  } else {
+    const data = readFileData();
+    const before = data.locations.length;
+    data.locations = data.locations.filter((l) => l.id !== id);
+    if (data.locations.length === before) return false;
+    writeFileData(data);
+    deleted = true;
+  }
+  if (!deleted) return false;
+  for (const snapshot of snapshots) {
+    await recordPublish(snapshot, snapshot, meta, "tombstone");
+  }
   return true;
 }
 
 export async function updateLocation(
   id: string,
   patch: { name?: string; coordinates?: [number, number] },
+  meta?: EventVersionMeta,
 ): Promise<HistoricalLocation | null> {
-  if (usePostgres()) return pg.updateLocation(id, patch);
+  validateVersionMeta(meta);
+  const existing = await getLocation(id);
+  const before = new Map(
+    (existing?.events ?? []).map((event) => [
+      event.id,
+      snapshotEvent(event, existing!),
+    ]),
+  );
 
-  const data = readFileData();
-  const loc = data.locations.find((l) => l.id === id);
-  if (!loc) return null;
-  if (patch.name !== undefined) loc.name = patch.name;
-  if (patch.coordinates !== undefined) loc.coordinates = patch.coordinates;
-  writeFileData(data);
-  return loc;
+  let updated: HistoricalLocation | null;
+  if (usePostgres()) {
+    updated = await pg.updateLocation(id, patch);
+  } else {
+    const data = readFileData();
+    const loc = data.locations.find((l) => l.id === id);
+    if (!loc) return null;
+    if (patch.name !== undefined) loc.name = patch.name;
+    if (patch.coordinates !== undefined) loc.coordinates = patch.coordinates;
+    writeFileData(data);
+    updated = loc;
+  }
+  if (!updated) return null;
+  // A place change is a published change for every event pinned there.
+  for (const event of updated.events) {
+    const prior = before.get(event.id);
+    if (prior) {
+      await recordPublish(
+        prior,
+        snapshotEvent(event, updated),
+        meta,
+        "correction",
+      );
+    }
+  }
+  return updated;
 }
 
 export async function updateEvent(
@@ -168,49 +335,97 @@ export async function updateEvent(
       | "imageUrl"
     >
   >,
+  meta?: EventVersionMeta,
 ): Promise<HistoricalEvent | null> {
-  if (usePostgres()) return pg.updateEvent(locationId, eventId, patch);
+  validateVersionMeta(meta);
+  const before = await snapshotBefore(eventId);
 
-  const data = readFileData();
-  const loc = data.locations.find((l) => l.id === locationId);
-  const event = loc?.events.find((e) => e.id === eventId);
-  if (!loc || !event) return null;
-  Object.assign(event, patch);
-  writeFileData(data);
-  return event;
+  let updated: HistoricalEvent | null;
+  if (usePostgres()) {
+    updated = await pg.updateEvent(locationId, eventId, patch);
+  } else {
+    const data = readFileData();
+    const loc = data.locations.find((l) => l.id === locationId);
+    const event = loc?.events.find((e) => e.id === eventId);
+    if (!loc || !event) return null;
+    Object.assign(event, patch);
+    writeFileData(data);
+    updated = event;
+  }
+  if (!updated) return null;
+  // Record the state actually published after the write (Postgres
+  // COALESCE patches cannot clear a field, for example).
+  const after = await snapshotBefore(eventId);
+  if (after) await recordPublish(before, after, meta, "correction");
+  return updated;
 }
 
 export async function deleteEvent(
   locationId: string,
   eventId: string,
+  meta?: EventVersionMeta,
 ): Promise<boolean> {
-  if (usePostgres()) return pg.deleteEvent(locationId, eventId);
+  validateVersionMeta(meta);
+  const before = await snapshotBefore(eventId);
 
-  const data = readFileData();
-  const loc = data.locations.find((l) => l.id === locationId);
-  if (!loc) return false;
-  const before = loc.events.length;
-  loc.events = loc.events.filter((e) => e.id !== eventId);
-  if (loc.events.length === before) return false;
-  writeFileData(data);
+  let deleted: boolean;
+  if (usePostgres()) {
+    deleted = await pg.deleteEvent(locationId, eventId);
+  } else {
+    const data = readFileData();
+    const loc = data.locations.find((l) => l.id === locationId);
+    if (!loc) return false;
+    const count = loc.events.length;
+    loc.events = loc.events.filter((e) => e.id !== eventId);
+    if (loc.events.length === count) return false;
+    writeFileData(data);
+    deleted = true;
+  }
+  if (!deleted) return false;
+  // The tombstone version keeps the last published snapshot, so the
+  // history page can show what was removed and why.
+  if (before) await recordPublish(before, before, meta, "tombstone");
   return true;
 }
 
 export async function addEventsToLocation(
   locationId: string,
   events: HistoricalEvent[],
+  meta?: EventVersionMeta,
 ): Promise<HistoricalLocation | null> {
-  if (usePostgres()) return pg.addEventsToLocation(locationId, events);
+  validateVersionMeta(meta);
+  const before = new Map<string, EventSnapshot | null>();
+  for (const event of events) {
+    before.set(event.id, await snapshotBefore(event.id));
+  }
 
-  const data = readFileData();
-  const loc = data.locations.find((l) => l.id === locationId);
-  if (!loc) return null;
+  let location: HistoricalLocation | null;
+  if (usePostgres()) {
+    location = await pg.addEventsToLocation(locationId, events);
+  } else {
+    const data = readFileData();
+    const loc = data.locations.find((l) => l.id === locationId);
+    if (!loc) return null;
 
-  const existingIds = new Set(loc.events.map((e) => e.id));
-  const newEvents = events.filter((e) => !existingIds.has(e.id));
-  loc.events = [...loc.events, ...newEvents];
-  writeFileData(data);
-  return loc;
+    const existingIds = new Set(loc.events.map((e) => e.id));
+    const newEvents = events.filter((e) => !existingIds.has(e.id));
+    loc.events = [...loc.events, ...newEvents];
+    writeFileData(data);
+    location = loc;
+  }
+  if (!location) return null;
+  for (const event of events) {
+    const prior = before.get(event.id) ?? null;
+    const after =
+      (await snapshotBefore(event.id)) ?? snapshotEvent(event, location);
+    await recordPublish(
+      prior,
+      after,
+      meta,
+      prior ? "correction" : "first-publish",
+    );
+  }
+  return location;
 }
 
 export async function listSources(): Promise<EventSource[]> {
