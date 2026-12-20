@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import * as storage from "@/lib/server-storage";
 import { generateEventId } from "@/app/map/utils/storage";
 import { corsPreflight } from "@/lib/cors";
+import { recordChangeSafe } from "@/lib/webhooks/service";
 import type { HistoricalEvent } from "@/app/map/types";
 
 export const OPTIONS = corsPreflight;
@@ -53,6 +54,19 @@ export async function POST(
     };
 
     const location = await storage.addEventsToLocation(id, [event]);
+    // Plan 72: a newly added event is a publish. Seed data never goes
+    // through this route, so seeds are never announced as new.
+    recordChangeSafe({
+      type: "event.published",
+      eventId: event.id,
+      changedFields: ["title", "date", "description"],
+      snapshot: {
+        date: event.date,
+        locationId: id,
+        coordinates: location?.coordinates,
+        sourceId: event.sourceId,
+      },
+    });
     return NextResponse.json({ location }, { status: 201 });
   } catch {
     return NextResponse.json(
