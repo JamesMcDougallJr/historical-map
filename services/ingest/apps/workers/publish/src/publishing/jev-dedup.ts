@@ -1,5 +1,6 @@
 import type { ConfigService } from "@nestjs/config";
 import type { ExtractedEvent, ValidationCheck } from "@historical-map/domain";
+import { datesCompatible, type ExternalId } from "@app/dedup";
 import { JevClient, isJevFeatureEnabled, noul, type Questions } from "@app/jev";
 
 /**
@@ -8,10 +9,11 @@ import { JevClient, isJevFeatureEnabled, noul, type Questions } from "@app/jev";
  * Two documents describing one real-world event produce two pins today: the
  * event id hashes the document's `externalId`, so nothing ever collides. This
  * finds already-published events that *might* be the same one (nearby place,
- * close date), asks Jev whether each is, and reports the best match. It never
- * merges — a probable duplicate is held for review (or just recorded), because
- * fusing needs event identity and provenance the schema does not have yet
- * (`plans/11-identity-and-fusion.md`).
+ * close date), asks Jev whether each is, and reports the best match. It runs
+ * only for pairs the deterministic matcher (`@app/dedup`) could not settle. A
+ * confident duplicate is attached to the matched event as one of its sources
+ * (`event_attestations`) instead of becoming a second pin; anything uncertain is
+ * held for review.
  *
  * **Best-effort, not atomic.** The lookup reads `events` and the insert writes
  * it later, and publish jobs run per document, possibly concurrently. Two
@@ -53,48 +55,13 @@ export interface NearbyEvent {
   placeName: string;
   /** The quote the event was published from (the `events.source` column). */
   quote: string | null;
+  /** Identifiers for the event itself (`event_external_ids`). */
+  externalIds?: ExternalId[];
 }
 
-type Precision = "year" | "month" | "day";
-
-function precisionOf(value: string | null | undefined): Precision {
-  // Older rows have no `date_precision`; treat them as the coarsest, so they
-  // are compared generously rather than ruled out on a precision nobody knows.
-  return value === "day" || value === "month" ? value : "year";
-}
-
-const RANK: Record<Precision, number> = { year: 0, month: 1, day: 2 };
-
-const DAY_MS = 86_400_000;
-
-function dayNumber(isoDate: string): number {
-  return Math.floor(Date.parse(`${isoDate.slice(0, 10)}T00:00:00Z`) / DAY_MS);
-}
-
-/**
- * Could two events with these dates be the same event?
- *
- * The window is set by the **coarser** of the two precisions: a year-only date
- * (stored as `YYYY-01-01`) says nothing about the day, so an exact-date match
- * would miss "1850" against "1850-06-02". Year → same or adjacent calendar
- * year; month → within 45 days; day → within 14 days.
- */
-export function datesCompatible(
-  a: string,
-  aPrecision: string | null | undefined,
-  b: string,
-  bPrecision: string | null | undefined,
-): boolean {
-  const pa = precisionOf(aPrecision);
-  const pb = precisionOf(bPrecision);
-  const coarser = RANK[pa] <= RANK[pb] ? pa : pb;
-
-  if (coarser === "year") {
-    return Math.abs(Number(a.slice(0, 4)) - Number(b.slice(0, 4))) <= 1;
-  }
-  const gap = Math.abs(dayNumber(a) - dayNumber(b));
-  return gap <= (coarser === "month" ? 45 : 14);
-}
+// The precision-aware date rule lives with the rest of the matching logic;
+// re-exported so existing imports (and `verify-jev`'s window pin) keep working.
+export { datesCompatible };
 
 /** The nearest `DEDUP_MAX_CANDIDATES` of `pool` whose dates are compatible. */
 export function selectCandidates(
@@ -262,6 +229,7 @@ export async function judgeDuplicateWithJev(
       data: {
         outcome,
         auto: outcome === "duplicate",
+        method: "jev",
         matchedEventId: match.id,
         pSame,
         pDistinct,

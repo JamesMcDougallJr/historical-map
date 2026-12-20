@@ -21,3 +21,12 @@ PLACE: Fixture Village
 TITLE: The Schoolhouse Raised
 DATE: 1870-02-01
 PLACE: Fixture Village
+
+TITLE: The Town Charter Signed
+DATE: 1855-06-01
+PLACE: Fixture Town
+
+TITLE: The Great Flood
+DATE: 1862-03-01
+PLACE: Fixture Valley
+EXTERNAL: wikidata Q90001
