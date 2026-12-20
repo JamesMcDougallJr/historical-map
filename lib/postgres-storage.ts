@@ -136,7 +136,13 @@ export function ensureSchema(): Promise<void> {
         PRIMARY KEY (group_id, event_id)
       )`;
     await db`CREATE INDEX IF NOT EXISTS event_group_members_event_idx ON event_group_members (event_id)`;
-  })();
+  })().catch((err: unknown) => {
+    // Forget a failed attempt. Kept, it would fail every later call in this
+    // process — on serverless, every request a warm instance serves — over
+    // one dropped connection or a database waking from sleep.
+    schemaReady = null;
+    throw err;
+  });
   return schemaReady;
 }
 
