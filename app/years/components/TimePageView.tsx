@@ -21,6 +21,11 @@ import {
 } from "../../../lib/years";
 import { citationStyles } from "../../../lib/citations";
 import { formatDate } from "../../map/utils/date-utils";
+import {
+  calendarDayFor,
+  googleCalendarUrl,
+  outlookCalendarUrl,
+} from "../../../lib/calendar-feeds";
 import { YearMap } from "./YearMap";
 import { FollowButton } from "./FollowButton";
 import { CitePanel } from "./CitePanel";
@@ -34,6 +39,8 @@ function calendarNote(win: TimeWindow): string {
 
 function EventEntry({ entry }: { entry: WindowEvent }): JSX.Element {
   const { event, location } = entry;
+  const calendarDay = calendarDayFor(event);
+  const yearUrl = `${siteBase()}/years/${entry.astroYear}`;
   return (
     <li className="border-l-2 border-slate-200 py-2 pl-4 dark:border-slate-700">
       <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -50,6 +57,46 @@ function EventEntry({ entry }: { entry: WindowEvent }): JSX.Element {
       {event.source && (
         <p className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
           Source: {event.source}
+        </p>
+      )}
+      {calendarDay && (
+        // Plan 80 single-event download, where events actually render
+        // today (detail pages are plan 38). Day-dated events only: a
+        // year-only or circa event gets no link rather than a calendar
+        // entry pinned to a day no source gave.
+        <p className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
+          Add to calendar:{" "}
+          <a
+            href={`/api/v1/events/${encodeURIComponent(event.id)}/calendar.ics`}
+            download
+            className="underline"
+          >
+            .ics
+          </a>
+          {" · "}
+          <a
+            href={googleCalendarUrl(
+              { event, location, day: calendarDay },
+              yearUrl,
+            )}
+            target="_blank"
+            rel="noreferrer"
+            className="underline"
+          >
+            Google
+          </a>
+          {" · "}
+          <a
+            href={outlookCalendarUrl(
+              { event, location, day: calendarDay },
+              yearUrl,
+            )}
+            target="_blank"
+            rel="noreferrer"
+            className="underline"
+          >
+            Outlook
+          </a>
         </p>
       )}
     </li>

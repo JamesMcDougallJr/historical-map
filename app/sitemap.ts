@@ -26,6 +26,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: `${base}/years`, lastModified },
+    // Plan 80: the calendars landing page is indexed; the .ics feed
+    // file itself never appears here (generated files are not pages).
+    { url: `${base}/calendars`, lastModified },
     ...gated,
   ];
 }
