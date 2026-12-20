@@ -2,7 +2,8 @@
 // API mirrors app/map/utils/storage.ts (browser), but async, because the
 // Postgres backend below cannot be synchronous.
 //
-// Two backends, chosen by whether POSTGRES_URL is set:
+// Two backends, chosen by whether POSTGRES_URL is set (and, once Auth0 login
+// is configured, by whether this request has full access):
 //   - Postgres  (deployed): the source of truth, survives serverless restarts
 //   - JSON file (local dev / stdio MCP): data/map-data.json, no infra needed
 //
@@ -23,6 +24,7 @@ import {
   type EventSearchResult,
 } from "../app/map/utils/event-query";
 import * as pg from "./postgres-storage";
+import { isAuthConfigured } from "./auth/config";
 
 const DATA_PATH =
   process.env["MAP_DATA_PATH"] ?? path.resolve("data/map-data.json");
@@ -33,8 +35,17 @@ const DEFAULT_DATA: HistoricalEventsData = {
   locations: [],
 };
 
-function usePostgres(): boolean {
-  return Boolean(process.env["POSTGRES_URL"]);
+/**
+ * Postgres only for full access once login is switched on: everyone else gets
+ * the preview data from the JSON file, so the database (and its bill) only
+ * serves signed-in, allowlisted users and API-key callers. See lib/auth/access.ts.
+ */
+async function usePostgres(): Promise<boolean> {
+  if (!process.env["POSTGRES_URL"]) return false;
+  if (!isAuthConfigured()) return true;
+  // Loaded lazily so the stdio MCP server and scripts never import next/headers.
+  const { currentRequestHasFullAccess } = await import("./auth/access");
+  return currentRequestHasFullAccess();
 }
 
 // ── JSON file backend ───────────────────────────────────────────────────────
@@ -94,11 +105,11 @@ function attachGroupIds(data: HistoricalEventsData): HistoricalEventsData {
 }
 
 export async function readData(): Promise<HistoricalEventsData> {
-  return usePostgres() ? pg.readData() : attachGroupIds(readFileData());
+  return (await usePostgres()) ? pg.readData() : attachGroupIds(readFileData());
 }
 
 export async function writeData(data: HistoricalEventsData): Promise<void> {
-  if (usePostgres()) return pg.writeData(data);
+  if (await usePostgres()) return pg.writeData(data);
   writeFileData(data);
 }
 
@@ -113,7 +124,7 @@ export async function getLocation(
 }
 
 export async function upsertLocation(loc: HistoricalLocation): Promise<void> {
-  if (usePostgres()) return pg.upsertLocation(loc);
+  if (await usePostgres()) return pg.upsertLocation(loc);
 
   const data = readFileData();
   const idx = data.locations.findIndex((l) => l.id === loc.id);
@@ -126,7 +137,7 @@ export async function upsertLocation(loc: HistoricalLocation): Promise<void> {
 }
 
 export async function deleteLocation(id: string): Promise<boolean> {
-  if (usePostgres()) return pg.deleteLocation(id);
+  if (await usePostgres()) return pg.deleteLocation(id);
 
   const data = readFileData();
   const before = data.locations.length;
@@ -140,7 +151,7 @@ export async function updateLocation(
   id: string,
   patch: { name?: string; coordinates?: [number, number] },
 ): Promise<HistoricalLocation | null> {
-  if (usePostgres()) return pg.updateLocation(id, patch);
+  if (await usePostgres()) return pg.updateLocation(id, patch);
 
   const data = readFileData();
   const loc = data.locations.find((l) => l.id === id);
@@ -169,7 +180,7 @@ export async function updateEvent(
     >
   >,
 ): Promise<HistoricalEvent | null> {
-  if (usePostgres()) return pg.updateEvent(locationId, eventId, patch);
+  if (await usePostgres()) return pg.updateEvent(locationId, eventId, patch);
 
   const data = readFileData();
   const loc = data.locations.find((l) => l.id === locationId);
@@ -184,7 +195,7 @@ export async function deleteEvent(
   locationId: string,
   eventId: string,
 ): Promise<boolean> {
-  if (usePostgres()) return pg.deleteEvent(locationId, eventId);
+  if (await usePostgres()) return pg.deleteEvent(locationId, eventId);
 
   const data = readFileData();
   const loc = data.locations.find((l) => l.id === locationId);
@@ -200,7 +211,7 @@ export async function addEventsToLocation(
   locationId: string,
   events: HistoricalEvent[],
 ): Promise<HistoricalLocation | null> {
-  if (usePostgres()) return pg.addEventsToLocation(locationId, events);
+  if (await usePostgres()) return pg.addEventsToLocation(locationId, events);
 
   const data = readFileData();
   const loc = data.locations.find((l) => l.id === locationId);
@@ -214,7 +225,7 @@ export async function addEventsToLocation(
 }
 
 export async function listSources(): Promise<EventSource[]> {
-  if (usePostgres()) return pg.listSources();
+  if (await usePostgres()) return pg.listSources();
   return readFileData().sources ?? [];
 }
 
@@ -230,7 +241,7 @@ export async function getIngestedDocument(
   originalKey: string | null;
   contentType: string | null;
 } | null> {
-  if (!usePostgres()) return null;
+  if (!(await usePostgres())) return null;
   return pg.getIngestedDocument(documentId);
 }
 
@@ -241,7 +252,7 @@ export async function getIngestedDocument(
 export async function searchEvents(
   query: EventQuery,
 ): Promise<EventSearchResult[]> {
-  if (usePostgres()) return pg.searchEvents(query);
+  if (await usePostgres()) return pg.searchEvents(query);
 
   const { q, fromYear, toYear, sourceIds, bbox, groupId, includeDescendants } =
     query;
@@ -322,7 +333,7 @@ function resolveGroupEventIdsFromFile(
 }
 
 export async function listEventGroups(): Promise<EventGroup[]> {
-  if (usePostgres()) return pg.listEventGroups();
+  if (await usePostgres()) return pg.listEventGroups();
   return readFileData().groups ?? [];
 }
 
@@ -330,7 +341,7 @@ export async function getEventGroup(
   id: string,
   opts?: { includeDescendants?: boolean },
 ): Promise<{ group: EventGroup; members: HistoricalLocation[] } | null> {
-  if (usePostgres()) return pg.getEventGroup(id, opts);
+  if (await usePostgres()) return pg.getEventGroup(id, opts);
 
   const data = readFileData();
   const groups = data.groups ?? [];
@@ -372,7 +383,7 @@ export async function getEventGroup(
 export async function upsertEventGroup(
   group: Pick<EventGroup, "id" | "title" | "description" | "parentGroupId">,
 ): Promise<void> {
-  if (usePostgres()) return pg.upsertEventGroup(group);
+  if (await usePostgres()) return pg.upsertEventGroup(group);
 
   const data = readFileData();
   data.groups = data.groups ?? [];
@@ -389,7 +400,7 @@ export async function setEventGroupMembers(
   groupId: string,
   eventIds: string[],
 ): Promise<void> {
-  if (usePostgres()) return pg.setEventGroupMembers(groupId, eventIds);
+  if (await usePostgres()) return pg.setEventGroupMembers(groupId, eventIds);
 
   const data = readFileData();
   data.groups = data.groups ?? [];
@@ -400,7 +411,7 @@ export async function setEventGroupMembers(
 }
 
 export async function deleteEventGroup(id: string): Promise<boolean> {
-  if (usePostgres()) return pg.deleteEventGroup(id);
+  if (await usePostgres()) return pg.deleteEventGroup(id);
 
   const data = readFileData();
   data.groups = data.groups ?? [];

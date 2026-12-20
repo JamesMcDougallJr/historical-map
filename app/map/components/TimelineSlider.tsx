@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
+import { timelineMarkers } from "../utils/timeline-bounds";
 
 interface TimelineSliderProps {
   minYear: number;
@@ -69,15 +70,8 @@ export function TimelineSlider({
     };
   }, [dragging, range, onRangeChange, yearFromClientX]);
 
-  // Decade markers
-  const decades: number[] = [];
-  const startDecade = Math.ceil(minYear / 10) * 10;
-  for (let year = startDecade; year <= maxYear; year += 10) {
-    decades.push(year);
-  }
-  const visibleDecades = decades.filter(
-    (_, i) => i % 2 === 0 || decades.length <= 8,
-  );
+  // Year markers: round years, spaced so about ten fit whatever the span.
+  const visibleDecades = timelineMarkers(minYear, maxYear);
 
   const handleTrackClick = (e: React.MouseEvent) => {
     if (!isEnabled) return;

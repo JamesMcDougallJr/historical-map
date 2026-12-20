@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../../fixtures/test";
 import { autoAcceptConfirm, autoDismissConfirm } from "../../fixtures/dialogs";
 import { FX_GROUP, FX_LOCATIONS } from "../../fixtures/seed-data";
 

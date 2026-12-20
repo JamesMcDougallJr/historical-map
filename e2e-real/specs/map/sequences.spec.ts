@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../../fixtures/test";
 import { FX_GROUP } from "../../fixtures/seed-data";
 import { waitForRealMapReady } from "../../fixtures/map-ready";
 

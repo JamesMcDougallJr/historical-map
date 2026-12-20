@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "../../fixtures/test";
 import { dragReorderOverlay } from "../../fixtures/dnd";
 import { FX_SOURCES } from "../../fixtures/seed-data";
 import { waitForRealMapReady } from "../../fixtures/map-ready";

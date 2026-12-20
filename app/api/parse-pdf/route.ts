@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { MAX_DOCUMENT_SIZE } from '@/app/map/constants';
 import { extractText } from 'unpdf';
+import { fullAccessRequired } from '@/lib/auth/guard';
 
 /**
  * API endpoint for parsing PDF files
  * Extracts text content from uploaded PDF files
  */
 export async function POST(request: NextRequest) {
+  const denied = await fullAccessRequired();
+  if (denied) return denied;
+
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
