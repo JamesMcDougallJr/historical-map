@@ -7,6 +7,7 @@ import type { EventGroup, EventLayer, HistoricalLocation } from "./types";
 import { getLocations, saveEventsData } from "./utils/storage";
 import type { HistoricalEventsData } from "./types";
 import { MapView } from "./components/MapView";
+import { SearchAutocomplete } from "./components/SearchAutocomplete";
 import { eventLayersFromSources, getEventLayers } from "./utils/event-layers";
 
 // Same-origin: no baseUrl needed. `MAP_API_KEY`-gated routes treat a missing
@@ -150,12 +151,19 @@ function MapContent(): JSX.Element {
   if (!eventLayers) return <div>Loading map...</div>;
 
   return (
-    <MapView
-      locations={locations}
-      initialEventLayers={eventLayers}
-      eventGroups={eventGroups}
-      onRefresh={handleRefresh}
-    />
+    <div className="relative h-full">
+      <MapView
+        locations={locations}
+        initialEventLayers={eventLayers}
+        eventGroups={eventGroups}
+        onRefresh={handleRefresh}
+      />
+      {/* Plan 68 search box: overlays the map's top-left; MapView's own
+          controls sit top-right, so the two never collide. */}
+      <div className="absolute left-4 top-4 z-20 w-[min(24rem,calc(100vw-2rem))]">
+        <SearchAutocomplete />
+      </div>
+    </div>
   );
 }
 
