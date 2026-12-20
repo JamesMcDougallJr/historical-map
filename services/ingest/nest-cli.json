@@ -111,6 +111,15 @@
         "tsConfigPath": "libs/geocoding/tsconfig.lib.json"
       }
     },
+    "dedup": {
+      "type": "library",
+      "root": "libs/dedup",
+      "entryFile": "index",
+      "sourceRoot": "libs/dedup/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/dedup/tsconfig.lib.json"
+      }
+    },
     "jev": {
       "type": "library",
       "root": "libs/jev",
