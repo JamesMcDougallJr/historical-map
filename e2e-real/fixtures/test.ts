@@ -10,14 +10,23 @@
 // made main's real-backend E2E run fail at random on docs-only commits.
 //
 // Every page here routes the map app's API through a handler that retries
-// such a 404. A 404 from a route handler itself is JSON ({"error": ...}) and
+// such a 404, for GET, HEAD and OPTIONS (CORS preflight) only. Other methods
+// pass through untouched: retrying a write could repeat it, and Playwright
+// can't read a file upload's body back, so route.fetch() would resend a
+// multipart POST (the PDF import) with an empty file. A 404 from a route handler itself is JSON ({"error": ...}) and
 // passes straight through, so specs that check for "not found" still see it.
 import { test as base, expect, type Route } from "@playwright/test";
 
 const MAP_API = "http://localhost:3000/api/**";
 const MAX_ATTEMPTS = 5;
 
+const RETRYABLE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
 async function fetchPastDevServer404(route: Route): Promise<void> {
+  if (!RETRYABLE_METHODS.has(route.request().method())) {
+    await route.fallback();
+    return;
+  }
   for (let attempt = 1; ; attempt++) {
     const response = await route.fetch();
     const isJson = (response.headers()["content-type"] ?? "").includes(

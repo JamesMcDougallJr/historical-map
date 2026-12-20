@@ -39,6 +39,9 @@ function apiPaths(): string[] {
     `/api/data/groups/${enc(FX_GROUP.id)}`,
     `/api/data/groups/${enc(FX_GROUP.id)}/members`,
     "/api/data/search?q=fixture",
+    "/api/mcp",
+    "/api/parse",
+    "/api/parse-pdf",
   ];
 }
 
