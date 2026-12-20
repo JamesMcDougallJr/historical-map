@@ -1,4 +1,5 @@
-import type { DuplicateItem } from "@historical-map/domain";
+import type { DuplicateItem, ExtractedEvent } from "@historical-map/domain";
+import { attachAttestation, detachAttestation, sourceKeyForDocument } from "./attestations";
 
 /**
  * Reads and resolves the events `publish` set aside as duplicates of ones already
@@ -23,7 +24,14 @@ interface Row {
     name: string;
     passed: boolean;
     detail?: string;
-    data?: { auto?: boolean; matchedEventId?: string; pSame?: number; pDistinct?: number };
+    data?: {
+      auto?: boolean;
+      matchedEventId?: string;
+      pSame?: number;
+      pDistinct?: number;
+      /** How the match was made: `jev`, `external-id`, `exact-title` or `similarity`. */
+      method?: string;
+    };
   }>;
   resolved_at: string | null;
   created_at: string;
@@ -129,9 +137,15 @@ export async function resolveDuplicate(
       `UPDATE ingest_event_candidates SET resolved_at = now() WHERE event_key = $1`,
       [eventKey],
     );
+    // "The same event": keep this record as a source of the one on the map,
+    // rather than dropping what it said.
+    await attachToMatch(db, row);
     return { ok: true, documentId: row.document_id, title: row.event.title };
   }
 
+  // "A different event": undo any merge, so the record stops citing the match
+  // before it is published as an event of its own.
+  await detachAttestation(db, eventKey);
   await db.query(
     `UPDATE ingest_event_candidates
         SET verdict = 'publish', resolved_at = now()
@@ -140,4 +154,31 @@ export async function resolveDuplicate(
   );
   await requeuePublish(row.document_id);
   return { ok: true, documentId: row.document_id, title: row.event.title };
+}
+
+/**
+ * Attaches a dismissed duplicate to the event it was matched with, as a source of
+ * that event. Skipped when the match has since left the map.
+ */
+async function attachToMatch(db: Queryable, row: Row): Promise<void> {
+  const matchedEventId = row.checks.find((c) => c.name === DUPLICATE_CHECK)?.data?.matchedEventId;
+  if (!matchedEventId) return;
+  const exists = (await db.query(`SELECT 1 FROM events WHERE id = $1`, [matchedEventId])) as unknown[];
+  if (exists.length === 0) return;
+  const event = row.event as Partial<ExtractedEvent> & DuplicateItem["event"];
+  await attachAttestation(db, {
+    id: row.event_key,
+    eventId: matchedEventId,
+    sourceId: await sourceKeyForDocument(db, row.document_id),
+    documentId: row.document_id,
+    anchor: event.anchor ?? null,
+    title: event.title,
+    description: event.description,
+    date: event.dateIso ?? null,
+    datePrecision: event.datePrecision ?? null,
+    dateText: event.dateText,
+    quote: event.sourceText,
+    method: "reviewer",
+    externalIds: event.externalIds,
+  });
 }

@@ -136,7 +136,13 @@ export function ensureSchema(): Promise<void> {
         PRIMARY KEY (group_id, event_id)
       )`;
     await db`CREATE INDEX IF NOT EXISTS event_group_members_event_idx ON event_group_members (event_id)`;
-  })();
+  })().catch((err: unknown) => {
+    // Forget a failed attempt. Kept, it would fail every later call in this
+    // process — on serverless, every request a warm instance serves — over
+    // one dropped connection or a database waking from sleep.
+    schemaReady = null;
+    throw err;
+  });
   return schemaReady;
 }
 
@@ -622,6 +628,16 @@ export async function deleteEventGroup(id: string): Promise<boolean> {
 // ── Query ───────────────────────────────────────────────────────────────────
 
 /**
+ * Turns an astronomical year (0 = 1 BC, -1 = 2 BC), as eventYear returns, into
+ * the year Postgres's make_date expects, which has no year 0 and counts BC
+ * years as negatives (-1 = 1 BC).
+ */
+export function pgYear(year: number): number {
+  const whole = Math.trunc(year);
+  return whole <= 0 ? whole - 1 : whole;
+}
+
+/**
  * Spatial + temporal search. This is the query the GIST and date indexes exist
  * to serve: bbox via ST_Intersects, year range on events.date, plus optional
  * source and free-text filters.
@@ -632,9 +648,13 @@ export async function searchEvents(
   await ensureSchema();
   const db = sql();
 
-  const like = query.q ? `%${query.q}%` : null;
-  const from = query.fromYear !== undefined ? `${query.fromYear}-01-01` : null;
-  const to = query.toYear !== undefined ? `${query.toYear}-12-31` : null;
+  // Escape LIKE's own wildcards so a search for "50%" or "a_b" matches that
+  // text literally. Backslash is Postgres's default LIKE escape character.
+  const like = query.q ? `%${query.q.replace(/[\\%_]/g, "\\$&")}%` : null;
+  // Build the bounds with make_date: a string like "79-01-01" is rejected as an
+  // ambiguous two-digit year, and "-490-01-01" doesn't parse at all.
+  const from = query.fromYear !== undefined ? pgYear(query.fromYear) : null;
+  const to = query.toYear !== undefined ? pgYear(query.toYear) : null;
   const bbox = query.bbox ?? null;
   const sourceIds = query.sourceIds?.length ? query.sourceIds : null;
   const groupEventIds = query.groupId
@@ -647,8 +667,8 @@ export async function searchEvents(
     JOIN locations l ON l.id = e.location_id
     WHERE (${like}::text IS NULL
            OR e.title ILIKE ${like} OR e.description ILIKE ${like} OR l.name ILIKE ${like})
-      AND (${from}::date IS NULL OR e.date >= ${from}::date)
-      AND (${to}::date IS NULL OR e.date <= ${to}::date)
+      AND (${from}::int IS NULL OR e.date >= make_date(${from}::int, 1, 1))
+      AND (${to}::int IS NULL OR e.date <= make_date(${to}::int, 12, 31))
       AND (${sourceIds}::text[] IS NULL OR e.source_id = ANY(${sourceIds}))
       AND (${groupEventIds}::text[] IS NULL OR e.id = ANY(${groupEventIds}))
       AND (${bbox}::double precision[] IS NULL

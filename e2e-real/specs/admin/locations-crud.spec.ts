@@ -1,8 +1,10 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../../fixtures/test";
 import { autoAcceptConfirm, autoDismissConfirm } from "../../fixtures/dialogs";
 import { FX_LOCATIONS } from "../../fixtures/seed-data";
 
 const loc1 = FX_LOCATIONS[0]!;
+const MAP_URL = "http://localhost:3000";
+const API_KEY = "test-api-key";
 // fx-loc-1 is the pin the map specs hover-test against (it sits at MapView's
 // hardcoded default view center) — the drag-reposition test below uses a
 // different fixture location instead, so it doesn't move that anchor out
@@ -30,17 +32,31 @@ test.describe("admin: locations CRUD (real backend)", () => {
     const input = page.getByTestId("location-name-input");
     await expect(input).toHaveValue(loc1.name);
 
-    await input.fill("Fixture Location One Renamed");
-    await page.getByTestId("location-save-name-button").click();
-
-    await page.reload();
-    await expect(page.getByTestId("location-name-input")).toHaveValue(
-      "Fixture Location One Renamed",
-    );
-
-    // Restore so other tests in this shared-DB suite aren't affected.
-    await page.getByTestId("location-name-input").fill(loc1.name);
-    await page.getByTestId("location-save-name-button").click();
+    try {
+      await input.fill("Fixture Location One Renamed");
+      // Wait for the PATCH itself before reloading, so the reload can't race
+      // the save.
+      await Promise.all([
+        page.waitForResponse(
+          (r) =>
+            r.request().method() === "PATCH" &&
+            r.url().includes(`/api/data/locations/${encodeURIComponent(loc1.id)}`),
+        ),
+        page.getByTestId("location-save-name-button").click(),
+      ]);
+      await page.reload();
+      await expect(page.getByTestId("location-name-input")).toHaveValue(
+        "Fixture Location One Renamed",
+      );
+    } finally {
+      // Restore through the API even when the check above fails, so a retry
+      // and the other tests in this shared-DB suite start from the fixture
+      // name.
+      await page.request.patch(
+        `${MAP_URL}/api/data/locations/${encodeURIComponent(loc1.id)}`,
+        { headers: { "x-api-key": API_KEY }, data: { name: loc1.name } },
+      );
+    }
   });
 
   test("dragging the pin persists new coordinates", async ({ page }) => {
