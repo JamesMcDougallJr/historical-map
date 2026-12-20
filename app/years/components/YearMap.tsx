@@ -9,7 +9,7 @@
 // filter), with a hover/click card per pin. The semantic timeline beside it
 // is the accessible equivalent (plan 40): nothing here is map-only.
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import OlMap from "ol/Map";
 import View from "ol/View";
 import TileLayer from "ol/layer/Tile";
@@ -23,6 +23,8 @@ import { Circle as CircleStyle, Fill, Stroke, Style } from "ol/style";
 import "ol/ol.css";
 import type { HistoricalLocation } from "../../map/types";
 import { formatDate } from "../../map/utils/date-utils";
+import { PrintMapSheet } from "../../components/print/PrintMapSheet";
+import { composeAttributions, composeLegend } from "../../../lib/print";
 
 export function YearMap({
   locations,
@@ -32,6 +34,8 @@ export function YearMap({
   label: string;
 }): JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<OlMap | null>(null);
+  const getPrintMap = useCallback(() => mapRef.current, []);
   const [hovered, setHovered] = useState<HistoricalLocation | null>(null);
 
   useEffect(() => {
@@ -61,6 +65,7 @@ export function YearMap({
       layers: [new TileLayer({ source: new OSM() }), pins],
       view: new View({ center: fromLonLat([-111.9, 39.3]), zoom: 6 }),
     });
+    mapRef.current = map;
     // Fit the window's pins; a single pin gets a readable zoom, not the world.
     const extent = source.getExtent();
     if (extent && extent.every((n) => Number.isFinite(n))) {
@@ -89,6 +94,7 @@ export function YearMap({
       map.un("pointermove", onMove);
       map.un("click", onClick);
       map.setTarget(undefined);
+      mapRef.current = null;
     };
   }, [locations]);
 
@@ -101,7 +107,11 @@ export function YearMap({
   }
 
   return (
-    <div className="relative h-[420px] w-full overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
+    <>
+    <div
+      data-print-live-map=""
+      className="relative h-[420px] w-full overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700"
+    >
       <div
         ref={containerRef}
         className="h-full w-full"
@@ -124,5 +134,17 @@ export function YearMap({
         </div>
       )}
     </div>
+    {/* Print (plan 78): flattened map image with scale bar, legend and
+        attribution. No event list here - the page's semantic timeline
+        below is the list, and it prints as itself. */}
+    <PrintMapSheet
+      getMap={getPrintMap}
+      title="Historical Map"
+      windowLabel={label}
+      legend={composeLegend([], [])}
+      attributions={composeAttributions([])}
+      includeEventList={false}
+    />
+    </>
   );
 }

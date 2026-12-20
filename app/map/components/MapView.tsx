@@ -50,6 +50,14 @@ import {
   POPUP_MIN_BODY_HEIGHT,
 } from "../utils/popup-placement";
 import { MapPopup } from "./MapPopup";
+import { PrintButton } from "../../components/print/PrintButton";
+import { PrintFooter } from "../../components/print/PrintFooter";
+import { PrintMapSheet } from "../../components/print/PrintMapSheet";
+import {
+  composeAttributions,
+  composeLegend,
+  windowDateLabel,
+} from "../../../lib/print";
 import { ScoreBadge } from "./ScoreBadge";
 import { LayerControl } from "./LayerControl";
 import { MapMenu } from "./MapMenu";
@@ -1252,12 +1260,32 @@ export function MapView({
       )
     : overlays;
 
+  // Print (plan 78): the whole current view as one sheet - flattened map
+  // image, scale bar, legend, window date, then the events in view as a
+  // semantic list. Web surface only: the MCP embed (showNav=false) has
+  // no paper to print to. The event list reads the locations in memory;
+  // when an MVT layer is on, tile-only pins may not be in memory, and
+  // the sheet says so rather than claiming completeness.
+  const getPrintMap = useCallback(() => mapRef.current, []);
+  const printWindowLabel = windowDateLabel(
+    isTimelineEnabled,
+    isTimelineEnabled ? timelineRange : null,
+  );
+  const printLegend = composeLegend(eventLayers, filteredOverlays);
+  const printAttributions = composeAttributions([
+    ...eventLayers,
+    ...filteredOverlays,
+  ]);
+  const printListNote = eventLayers.some((l) => l.enabled && l.kind === "mvt")
+    ? "Listed from the event data loaded in this browser; pins served only as map tiles may not appear in this list."
+    : undefined;
+
   return (
     <div className="relative h-full w-full">
       {/* Stats, score and the map menu — one row, so they can't overlap. Both
           stats and ScoreBadge used to position themselves absolutely in the
           same corner and collide. */}
-      <div className="absolute top-4 right-4 z-10 flex items-center gap-2">
+      <div data-print-hide="" className="absolute top-4 right-4 z-10 flex items-center gap-2">
         <div
           data-testid="pin-stats"
           className="bg-black/60 backdrop-blur-sm px-3 py-2 rounded-lg text-sm text-white shadow-lg whitespace-nowrap"
@@ -1271,6 +1299,12 @@ export function MapView({
           total={totalEvents}
         />
         {showNav && (
+          <PrintButton
+            label="Print"
+            className="bg-black/60 backdrop-blur-sm px-3 py-2 rounded-lg text-sm text-white shadow-lg whitespace-nowrap"
+          />
+        )}
+        {showNav && (
           <MapMenu
             onRefresh={onRefresh}
             importHref={importHref}
@@ -1280,9 +1314,10 @@ export function MapView({
       </div>
 
       {/* Map Container */}
-      <div ref={mapContainerRef} className="h-full w-full" />
+      <div ref={mapContainerRef} data-print-live-map="" className="h-full w-full" />
 
       {/* Layer Control (includes the Timeline filter as its first section) */}
+      <div data-print-hide="">
       <LayerControl
         eventLayers={eventLayers}
         onToggleEventLayer={handleToggleEventLayer}
@@ -1303,10 +1338,11 @@ export function MapView({
         isTimelineEnabled={isTimelineEnabled}
         onTimelineToggle={setIsTimelineEnabled}
       />
+      </div>
 
       {/* Popup */}
       {/* Hover in/out is wired natively in the map effect — see onPopupEnter. */}
-      <div ref={popupRef}>
+      <div ref={popupRef} data-print-hide="">
         <MapPopup
           location={displayLocation}
           onClose={handleClosePopup}
@@ -1316,6 +1352,26 @@ export function MapView({
           onAcknowledge={handleAcknowledge}
         />
       </div>
+
+      {showNav && (
+        <>
+          <PrintMapSheet
+            getMap={getPrintMap}
+            title="Historical Map"
+            windowLabel={printWindowLabel}
+            legend={printLegend}
+            attributions={printAttributions}
+            locations={locations}
+            yearRange={isTimelineEnabled ? timelineRange : null}
+            includeEventList
+            listNote={printListNote}
+          />
+          <PrintFooter
+            citeLine={`"Historical Map" (${printWindowLabel}). Historical Map.`}
+            pageFamily="map"
+          />
+        </>
+      )}
     </div>
   );
 }
