@@ -27,7 +27,8 @@
     "build:all": "nx run-many -t build",
     "graph": "nx graph",
     "years:verify": "tsx scripts/verify-years.ts",
-    "discoverability:verify": "tsx scripts/verify-discoverability.ts"
+    "discoverability:verify": "tsx scripts/verify-discoverability.ts",
+    "search:verify": "tsx scripts/verify-search-suggest.ts"
   },
   "dependencies": {
     "@allmaps/openlayers": "^1.0.0-beta.84",

@@ -20,6 +20,9 @@ interface RateLimitConfig {
 const RATE_LIMITS: Record<string, RateLimitConfig> = {
   "/api/parse-pdf": { maxRequests: 3, windowMs: 60_000 },
   "/api/parse": { maxRequests: 10, windowMs: 60_000 },
+  // Plan 68 suggest endpoint: fires per typing pause, so the burst
+  // allowance is higher than full search but still bounded per IP.
+  "/api/search/suggest": { maxRequests: 120, windowMs: 60_000 },
 };
 
 // Bounded map to prevent unbounded memory growth
