@@ -37,7 +37,11 @@ import type {
   HistoricalLocation,
   HistoricalOverlay,
 } from "../types";
-import { DEFAULT_OVERLAYS } from "../utils/overlays";
+import {
+  DEFAULT_OVERLAYS,
+  mergeReorderedSubset,
+  overlayInRange,
+} from "../utils/overlays";
 import { getEventLayers, mvtQueryString } from "../utils/event-layers";
 import {
   GROUP_CONNECTIVE_THRESHOLD_KM,
@@ -1262,11 +1266,15 @@ export function MapView({
 
   const handleReorderOverlays = useCallback(
     (reorderedOverlays: HistoricalOverlay[]) => {
-      setOverlays(reorderedOverlays);
+      // The list may show only the overlays inside the timeline's years, so
+      // the drag reorders a subset. Merge it back, or the hidden overlays
+      // would be dropped from state.
+      const merged = mergeReorderedSubset(overlays, reorderedOverlays);
+      setOverlays(merged);
       const map = mapRef.current;
       if (!map) return;
       const layers = map.getLayers();
-      reorderedOverlays.forEach((overlay) => {
+      merged.forEach((overlay) => {
         const layer = overlayLayersRef.current.get(overlay.id);
         if (layer && overlay.enabled) {
           layers.remove(layer);
@@ -1281,16 +1289,25 @@ export function MapView({
         }
       });
     },
-    [],
+    [overlays],
   );
 
   const filteredOverlays = isTimelineEnabled
-    ? overlays.filter(
-        (o) =>
-          o.yearRange[1] >= timelineRange[0] &&
-          o.yearRange[0] <= timelineRange[1],
-      )
+    ? overlays.filter((o) => overlayInRange(o, timelineRange))
     : overlays;
+
+  // The layer list hides overlays outside the timeline's years, so hide their
+  // map layers too. Otherwise an enabled overlay stays drawn with no toggle in
+  // the list to turn it off.
+  useEffect(() => {
+    for (const overlay of overlays) {
+      const layer = overlayLayersRef.current.get(overlay.id);
+      if (!layer) continue;
+      layer.setVisible(
+        !isTimelineEnabled || overlayInRange(overlay, timelineRange),
+      );
+    }
+  }, [overlays, isTimelineEnabled, timelineRange]);
 
   return (
     <div className="relative h-full w-full">
