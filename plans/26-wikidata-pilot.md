@@ -7,6 +7,13 @@
   Utah-only pilot on 2026-10-20. The 44 curated events are demoted to a transient
   spot-check set with a **deletion step** per his standing directive to eliminate
   them, not preserve them.
+- 2026-12-15 - Endpoint updated to **WDQS v2 (QLever)**. This plan predates
+  the migration (written 2026-10-21 against the Blazegraph service); the
+  pilot is not built yet, so it should be built directly on v2 and never
+  touch v1. See "Endpoint: build on WDQS v2" below. Scope unchanged: global
+  pilot, curated 44 still eliminated, Britannica still link-only (plan 28),
+  dedup judging still Jev. Written during the plan 81 freeze, which
+  explicitly redirects daily research to ingestion and this pilot.
 
 ## Why this plan exists
 
@@ -90,6 +97,75 @@ adapter a per-row `DiscoveredDocument`. **Pick (a) for the pilot** — it keeps
 detect idempotency on the query+cursors and leaves 05's contract untouched;
 note the choice and its cost (re-querying, not re-parsing) in the plan's
 "decisions" section.
+
+## Endpoint: build on WDQS v2, never v1 (added 2026-12-15)
+
+WDQS v2, the QLever backend, opened to all users on 2026-11-23. The
+legacy Blazegraph service (v1, query.wikidata.org) stays up during the
+transition but may degrade from February 2027 and ends 2027-06-30.
+Building a new adapter on v1 now would mean migrating it within months,
+so the pilot targets v2 from the first commit:
+
+- **Endpoint:** https://query-next.wikidata.org/sparql (main graph).
+  The scholarly graph is a separate service
+  (query-scholarly-next.wikidata.org) since the 2025-05-09 split; event
+  items live in the main graph, so the pilot needs no federation. Do
+  not add a SERVICE federation clause to chase references - if a
+  reference check ever needs scholarly items, that is a separate,
+  measured decision, not pilot scope.
+- **SPARQL 1.1 only.** QLever enforces the standard where Blazegraph
+  was lenient. Concretely banned in pilot queries: Blazegraph hints
+  (hint:Query, hint:Prior), the MediaWiki API service
+  (SERVICE wikibase:mwapi, unsupported in v2), bd:slice / bd:sample,
+  wikibase:decodeURI(), and the geospatial services
+  wikibase:around / wikibase:box / geof:distance (rewrite required).
+  The pilot needs none of these: it filters on P625 presence and reads
+  the coordinate value, it does not do radius search. Any future
+  "events near X" ingest query must be expressed in plain SPARQL 1.1
+  or done in PostGIS after ingest, not via wikibase:around.
+- **Dates need full precision.** SPARQL 1.1 has no arithmetic on plain
+  xsd:duration and QLever is strict about date/time parsing. Date
+  filters in the pilot query must use fully specified xsd:dateTime
+  literals, and fuzzy-date handling stays where plan 32 put it: read
+  precision and qualifiers (P1480, P1319/P1326) as data, do not try to
+  compute with them inside the query.
+- **Label service is supported** in v2 (wikibase:label needs no
+  rewrite), and standard prefixes are auto-injected. Still declare
+  prefixes explicitly in the adapter's query string: the fixture test
+  should pin exactly what is sent, not what the proxy adds.
+- **Request shape:** POST with Content-Type application/sparql-query
+  (avoids URL length limits as the class whitelist grows), Accept
+  application/sparql-results+json. The v1 binary results format
+  (application/x-binary-rdf-results-table) is not supported in v2; do
+  not request it. A timeout parameter is accepted, capped at the
+  60-second backend limit; set it below that (e.g. 20s) so a slow
+  query fails as a retryable detect error, not a hung worker.
+- **Rate limits are provisional and gateway-enforced:** roughly
+  4 queries/second, 240 requests/minute, about 18 concurrent for a
+  typical unauthenticated client, with 429 on excess. The pilot is
+  nowhere near this if it pages by class with the volume cap above;
+  the plan 27 fetcher's per-host limiter should still be configured
+  well under it (1 query/second, 1 concurrent) and must honor
+  Retry-After on 429 rather than retrying hot. Identifying
+  User-Agent with a contact URL remains required politeness.
+- **Paging:** ORDER BY a stable key (item IRI) with LIMIT/OFFSET per
+  class, cursors stored per class, so a re-run resumes instead of
+  re-pulling. OFFSET over a changing graph can skip or repeat rows;
+  that is acceptable for a capped pilot because detect idempotency
+  keys on the item IRI, and plan 37 owns change detection after
+  publish. Record the endpoint, query text hash, and run timestamp
+  with each detect batch so a fixture can be tied to the exact query
+  that produced it.
+- **Fixture provenance:** capture the testing fixture from the v2
+  endpoint, not v1, and name it so (for example
+  wikidata-wdqs-v2-pilot.json). A v1-captured fixture would pin
+  Blazegraph result quirks the adapter will never see in production.
+
+Plan 27's source table still says "Wikidata Query Service ... HTTP,
+rate-limited" without naming an endpoint; read that row as the v2
+endpoint above. Updating that table is a docs follow-up, not a pilot
+blocker, and should ride with the next plan 27 edit rather than
+spending a separate approval here.
 
 ## Testing
 

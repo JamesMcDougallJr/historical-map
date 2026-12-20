@@ -3,14 +3,9 @@ import * as storage from "@/lib/server-storage";
 import { generateLocationId } from "@/app/map/utils/storage";
 import { corsPreflight } from "@/lib/cors";
 import type { HistoricalLocation } from "@/app/map/types";
+import { checkApiKey, canWrite } from "@/lib/api-auth";
 
 export const OPTIONS = corsPreflight;
-
-function checkApiKey(req: NextRequest): boolean {
-  const key = process.env["MAP_API_KEY"];
-  if (!key) return true; // no key configured → open
-  return req.headers.get("x-api-key") === key;
-}
 
 export async function GET(req: NextRequest) {
   if (!checkApiKey(req)) {
@@ -22,7 +17,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!checkApiKey(req)) {
+  if (!(await canWrite(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
