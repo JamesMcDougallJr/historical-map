@@ -98,11 +98,11 @@ test("recent searches show on empty focus and clear in one action", async ({
   await page.reload();
   const box = page.getByRole("combobox", { name: /search the historical map/i });
   await box.focus();
-  await expect(page.getByText("Recent searches")).toBeVisible();
+  await expect(page.getByText("Recent searches", { exact: true })).toBeVisible();
   await expect(page.getByRole("option", { name: /Golden Spike/ })).toBeVisible();
 
   await page.getByRole("button", { name: /clear recent searches/i }).click();
-  await expect(page.getByText("Recent searches")).toBeHidden();
+  await expect(page.getByText("Recent searches", { exact: true })).toBeHidden();
   const recents = await page.evaluate(() =>
     localStorage.getItem("historical-map:recent-searches"),
   );

@@ -20,6 +20,9 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { readData } from "@/lib/server-storage";
+import { checkApiKey } from "@/lib/api-auth";
+import { isAuthConfigured } from "@/lib/auth/config";
+import { requestHasFullAccess } from "@/lib/auth/access";
 import {
   MIN_QUERY_LENGTH,
   buildCorpus,
@@ -27,12 +30,6 @@ import {
   suggest,
   type SuggestResult,
 } from "@/lib/search-suggest";
-
-function checkApiKey(req: NextRequest): boolean {
-  const key = process.env["MAP_API_KEY"];
-  if (!key) return true;
-  return req.headers.get("x-api-key") === key;
-}
 
 const CACHE_TTL_MS = 60_000;
 const CACHE_MAX_ENTRIES = 200;
@@ -64,8 +61,15 @@ export async function GET(req: NextRequest) {
   }
 
   const q = (req.nextUrl.searchParams.get("q") ?? "").slice(0, 200);
+
+  // With login on, readData() answers from the database for full access and
+  // from the preview file for everyone else. The two must never share a
+  // cache entry, and database answers must never sit in a shared cache.
+  const fullAccess = isAuthConfigured() && (await requestHasFullAccess(req));
   const headers = {
-    "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=60",
+    "Cache-Control": fullAccess
+      ? "private, no-store"
+      : "public, max-age=60, s-maxage=300, stale-while-revalidate=60",
   };
 
   if (normalize(q).length < MIN_QUERY_LENGTH) {
@@ -75,7 +79,7 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const cacheKey = normalize(q);
+  const cacheKey = `${fullAccess ? "full" : "preview"}:${normalize(q)}`;
   const hit = cached(cacheKey);
   if (hit) return NextResponse.json(hit, { headers });
 
