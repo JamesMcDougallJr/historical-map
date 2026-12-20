@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../../fixtures/test";
 import { FX_LOCATIONS } from "../../fixtures/seed-data";
 
 // Locations-crud.spec.ts covers add/edit/delete and the title/date/
