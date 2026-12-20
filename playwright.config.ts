@@ -27,5 +27,11 @@ export default defineConfig({
     // the already-running dev server has Postgres/Martin configured.
     reuseExistingServer: !process.env["CI"],
     timeout: 120_000,
+    // This suite runs against the checked-in seed (data/map-data.json), not
+    // Postgres: the year pages and sitemap are server-rendered from whatever
+    // store server-storage picks, and CI exports POSTGRES_URL for the
+    // real-backend suite that runs after this one. Blanking it here keeps the
+    // pages these specs assert on independent of what that database holds.
+    env: { POSTGRES_URL: "" },
   },
 });
