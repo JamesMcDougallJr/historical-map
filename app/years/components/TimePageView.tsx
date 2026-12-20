@@ -20,8 +20,13 @@ import {
   type WindowEvent,
 } from "../../../lib/years";
 import { citationStyles } from "../../../lib/citations";
-import { formatDate } from "../../map/utils/date-utils";
+import { convertDateAll, CALENDAR_INFO } from "../../../lib/calendars";
 import { YearMap } from "./YearMap";
+import {
+  CalendarPreferenceProvider,
+  CalendarToggle,
+  DualDate,
+} from "./CalendarDates";
 import { FollowButton } from "./FollowButton";
 import { CitePanel } from "./CitePanel";
 
@@ -32,12 +37,43 @@ function calendarNote(win: TimeWindow): string {
   return "Gregorian calendar";
 }
 
+/**
+ * The window read through the other calendars (plan 75): a Gregorian year
+ * always spans parts of two Hijri years, and saying so is the year page's
+ * calendar context. Year and decade windows only — a millennium's span in
+ * another calendar is arithmetic, not context.
+ */
+function alternateSpanNote(win: TimeWindow): string | null {
+  if (win.kind !== "year" && win.kind !== "decade") return null;
+  const year = win.startYear;
+  const iso = `${year < 0 ? "-" : ""}${String(Math.abs(year)).padStart(4, "0")}-01-01`;
+  const converted = convertDateAll(iso, win.kind === "year" ? "year" : "decade");
+  const readings = (
+    Object.entries(converted) as [keyof typeof converted, (typeof converted)[keyof typeof converted]][]
+  )
+    .filter(([, reading]) => reading !== null)
+    .map(
+      ([calendar, reading]) =>
+        `${CALENDAR_INFO[calendar].label} ${reading!.display}`,
+    );
+  return readings.length > 0
+    ? `In other calendars, this ${win.kind} spans ${readings.join(" · ")}.`
+    : null;
+}
+
 function EventEntry({ entry }: { entry: WindowEvent }): JSX.Element {
   const { event, location } = entry;
   return (
     <li className="border-l-2 border-slate-200 py-2 pl-4 dark:border-slate-700">
       <p className="text-sm text-slate-500 dark:text-slate-400">
-        {formatDate(event.date, event.datePrecision, event.dateText)}
+        <DualDate
+          date={event.date}
+          datePrecision={event.datePrecision}
+          dateText={event.dateText}
+          sourceCalendar={event.sourceCalendar}
+          sourceDateString={event.sourceDateString}
+          conversionMethod={event.conversionMethod}
+        />
         {" · "}
         {location.name}
       </p>
@@ -127,7 +163,10 @@ export function TimePageView({
     },
   };
 
+  const alternateSpan = alternateSpanNote(win);
+
   return (
+    <CalendarPreferenceProvider>
     <main className="mx-auto max-w-4xl px-4 py-10">
       <script
         type="application/ld+json"
@@ -173,8 +212,14 @@ export function TimePageView({
           {events.total} published event{events.total === 1 ? "" : "s"} on the
           map.
         </p>
-        <div className="mt-4">
+        {alternateSpan && (
+          <p className="mt-1 text-slate-500 dark:text-slate-400">
+            {alternateSpan}
+          </p>
+        )}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
           <FollowButton kind={win.kind} slug={win.slug} label={win.label} />
+          <CalendarToggle />
         </div>
       </header>
 
@@ -280,6 +325,19 @@ export function TimePageView({
           decade wording where that is all the source claims. Nothing is
           pinned to 1 January that the sources do not date there.
         </p>
+        <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+          Dates also appear in the Hijri, Hebrew, and Chinese lunar
+          calendars, converted from the Gregorian date at the same
+          precision the source supports — a year-only event converts to
+          the span of alternate years, never to an invented day. Hijri
+          dates name their variant: Umm al-Qura inside its table range
+          (1300-1600 AH), the tabular civil calendar outside it. The
+          variants can disagree by a day, and historical month starts
+          were set by moon sighting, so a converted Hijri date is a
+          calculation, not a sighting. Where a source dated an event in
+          one of these calendars, its own wording comes first and the
+          Gregorian date follows as the conversion.
+        </p>
         {data.sources.length > 0 && (
           <>
             <p className="mt-3 text-sm font-medium">
@@ -300,5 +358,6 @@ export function TimePageView({
         retrievedAt={data.retrievedAt}
       />
     </main>
+    </CalendarPreferenceProvider>
   );
 }
