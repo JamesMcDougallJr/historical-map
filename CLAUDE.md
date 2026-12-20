@@ -685,7 +685,9 @@ the first one arrives with the ingestion engine's `extract` worker (`plans/08-ex
 - `/api/parse-pdf` — PDF text extraction via `unpdf` (rate-limited 3/min)
 - `/api/fetch-content` — proxies URL fetch (used by import flow)
 - `/api/data/locations`, `/api/data/locations/[id]/events`, `/api/data/search` — CRUD over
-  `lib/server-storage.ts`, gated on an optional `x-api-key` vs `MAP_API_KEY`
+  `lib/server-storage.ts`, gated on an optional `x-api-key` vs `MAP_API_KEY` (writes need
+  full access once login is on; see `lib/api-auth.ts`)
+- `/api/access` — what the current visitor may use (login state, full access)
 - `/api/mcp` — the MCP connector
 
 ### Security
@@ -698,6 +700,25 @@ Two gotchas: `/api/mcp` is **exempt from the UA filter**, because MCP clients an
 (`mcp-remote`, the Inspector) send User-Agents matching the blocklist (`curl`, `python-requests`,
 …). And `next.config.mjs` needs its `/api/mcp/:path*` CORS block to stay **ahead of** the
 generic `/api/:path*` one, which only permits `POST, OPTIONS` and `Content-Type`.
+
+### Login (Auth0) and what it gates
+
+Off unless `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET` and `AUTH0_SECRET` are all
+set (`lib/auth/config.ts`), so local dev and both E2E suites run exactly as before. When on:
+
+- Everyone gets the preview data (`data/map-data.json`) and geojson layers.
+- **Full access** (the database, live MVT tiles, `/map/import`, `/api/parse*`,
+  `/api/fetch-content`, and every write under `/api/data`) needs either a valid `x-api-key`
+  or a signed-in user whose **verified** email is in `ALLOWED_EMAILS` (comma-separated, set
+  only in the deploy's env, never committed). See `lib/auth/access.ts`.
+- `lib/server-storage.ts` decides per request: Postgres only for full access. Outside a
+  request (stdio MCP, scripts) it keeps the plain `POSTGRES_URL` rule.
+- `middleware.ts` hands `/auth/*` to the Auth0 SDK (login, callback, logout, profile) and
+  copies its rolling-session cookie onto every other response. `/api/access` tells the
+  client what the visitor may use. `APP_BASE_URL` is optional (inferred per request).
+
+Caveat: the admin app ships `NEXT_PUBLIC_MAP_API_KEY` in its client bundle, so that key is
+effectively public and grants full access to anyone who reads it.
 
 ### Types & path alias
 

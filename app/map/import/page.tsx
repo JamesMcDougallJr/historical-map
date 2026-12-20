@@ -14,9 +14,11 @@ import {
   getLocation,
   generateEventId,
 } from '../utils/storage';
+import { signInHref, useAccess } from '../utils/access';
 
 export default function ImportPage() {
   const router = useRouter();
+  const access = useAccess();
 
   // Form state
   const [documentText, setDocumentText] = useState('');
@@ -148,6 +150,29 @@ export default function ImportPage() {
     // Navigate to map with refresh key to trigger data reload
     router.push(`/map?t=${Date.now()}`);
   };
+
+  if (access?.authEnabled && !access.fullAccess) {
+    return (
+      <div className="max-w-3xl mx-auto">
+        <h1 className="font-semibold text-2xl mb-2 tracking-tighter">
+          Import Historical Events
+        </h1>
+        <p className="text-neutral-600 dark:text-neutral-400 mb-4">
+          {access.signedIn
+            ? 'Importing documents is limited to approved accounts.'
+            : 'Sign in to import documents.'}
+        </p>
+        {!access.signedIn && (
+          <a
+            href={signInHref('/map/import')}
+            className="inline-block py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium"
+          >
+            Sign in
+          </a>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-3xl mx-auto">
