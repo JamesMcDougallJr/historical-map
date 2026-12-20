@@ -24,3 +24,6 @@ infra/*.tfstate.*
 infra/*.tfvars
 infra/crash.log
 infra/crash.*.log
+
+# Plan 74 queued-submissions holding pen (user text, never committed)
+data/offline-submissions.json
