@@ -252,8 +252,14 @@ check(
   "every result is inside the searched radius",
   fromSlc.results.every((r) => r.distanceMeters <= fromSlc.radiusMeters),
 );
-const fromNowhere = nearSearch(data.locations, { lon: 0, lat: 0 }, 25_000);
-eq("the middle of the Atlantic finds nothing", fromNowhere.results.length, 0);
+// Point Nemo, the ocean point farthest from any land. (0,0 in the Gulf of
+// Guinea is only about 620 km from the seed's Accra pin.)
+const fromNowhere = nearSearch(
+  data.locations,
+  { lon: -123.4, lat: -48.9 },
+  25_000,
+);
+eq("the middle of the Pacific finds nothing", fromNowhere.results.length, 0);
 check("and says coverage is thin there", fromNowhere.thinCoverage);
 check(
   "and names how far coverage is",

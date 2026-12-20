@@ -30,10 +30,18 @@ test("the manual fallback runs the same search from a typed place", async ({
   await page
     .getByRole("button", { name: "Search near this place" })
     .click();
+  // The seed also has Fort Douglas, Salt Lake City, so the typed name is
+  // ambiguous and the reader picks the city from the candidates.
+  await page
+    .getByRole("list", { name: "Matching places" })
+    .getByRole("button", { name: "Salt Lake City, Utah" })
+    .click();
   await expect(
     page.getByRole("heading", { name: /Near Salt Lake City/ }),
   ).toBeVisible();
-  await expect(page.getByText(/nearest first/)).toBeVisible();
+  await expect(
+    page.getByText(/events? within .* of Salt Lake City, Utah, nearest first/),
+  ).toBeVisible();
   await expect(page.getByText(/away ·/).first()).toBeVisible();
 });
 
@@ -71,9 +79,11 @@ test("the near API takes coordinates in a body and widens honestly", async ({
   });
   expect(bad.status()).toBe(400);
 
-  // The middle of nowhere: thin coverage plus the distance to it.
+  // The middle of nowhere (Point Nemo, the ocean point farthest from any
+  // land): thin coverage plus the distance to it. 0,0 is only about 620 km
+  // from the seed's Accra pin, so it no longer reads as far from coverage.
   const nowhere = await request.post("/api/data/near", {
-    data: { center: { lon: 0, lat: 0 }, radiusMeters: 25000 },
+    data: { center: { lon: -123.4, lat: -48.9 }, radiusMeters: 25000 },
   });
   const nowhereBody = await nowhere.json();
   expect(nowhereBody.results).toHaveLength(0);
