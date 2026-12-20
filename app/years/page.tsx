@@ -8,6 +8,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getYearsIndex } from "../../lib/year-pages";
 import { centuryWindow, type GatedWindow } from "../../lib/years";
+// Plan 79: teaching empty state + opt-in tour affordance.
+import { EmptyState } from "../components/empty-state";
+import { TakeTheTourButton } from "../components/take-the-tour";
 
 export const metadata: Metadata = {
   title: "Years | Historical Map",
@@ -55,10 +58,17 @@ export default async function YearsIndexPage(): Promise<JSX.Element> {
       </p>
 
       {index.years.length === 0 ? (
-        <p className="mt-8 text-slate-500 dark:text-slate-400">
-          No year has five published events yet, so no year pages exist.
-          The rollups below are where the map's years live today.
-        </p>
+        <div className="mt-8">
+          <EmptyState
+            title="No year pages yet"
+            actionHref="/map"
+            actionLabel="Open the map to see published events"
+          >
+            A year gets its own page once it holds at least five published
+            events. Until then, the decade, century and millennium rollups below
+            are where the map's years live.
+          </EmptyState>
+        </div>
       ) : (
         Array.from(yearsByCentury.entries()).map(([centuryLabel, years]) => (
           <section key={centuryLabel} className="mt-8">
@@ -97,10 +107,11 @@ export default async function YearsIndexPage(): Promise<JSX.Element> {
         </section>
       )}
 
-      <nav className="mt-10 border-t border-slate-200 pt-6 dark:border-slate-700">
+      <nav className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-200 pt-6 dark:border-slate-700">
         <Link href="/map" className="underline">
           Map
         </Link>
+        <TakeTheTourButton />
       </nav>
     </main>
   );

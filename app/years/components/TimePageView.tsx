@@ -24,6 +24,9 @@ import { formatDate } from "../../map/utils/date-utils";
 import { YearMap } from "./YearMap";
 import { FollowButton } from "./FollowButton";
 import { CitePanel } from "./CitePanel";
+// Plan 79: opt-in tour affordance on front-door pages, teaching empty states.
+import { TakeTheTourButton } from "../../components/take-the-tour";
+import { EmptyState } from "../../components/empty-state";
 
 function calendarNote(win: TimeWindow): string {
   if (win.endYear <= 0) return "Before the common era";
@@ -173,8 +176,9 @@ export function TimePageView({
           {events.total} published event{events.total === 1 ? "" : "s"} on the
           map.
         </p>
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap items-center gap-3">
           <FollowButton kind={win.kind} slug={win.slug} label={win.label} />
+          <TakeTheTourButton />
         </div>
       </header>
 
@@ -186,9 +190,15 @@ export function TimePageView({
         {events.dated.length === 0 &&
         events.undated.length === 0 &&
         events.around.length === 0 ? (
-          <p className="text-slate-500 dark:text-slate-400">
-            No published events in {win.label} yet.
-          </p>
+          <EmptyState
+            title={`No published events in ${win.label} yet`}
+            actionHref="/map"
+            actionLabel="Open the map to see published events"
+          >
+            Events dated to {win.label} will be listed here in chronological
+            order as they are published. Follow {win.label} above to keep this
+            period on your device.
+          </EmptyState>
         ) : (
           <>
             {events.dated.length > 0 && (
@@ -229,24 +239,36 @@ export function TimePageView({
       </Section>
 
       <Section id="born" title={`Born in ${win.label}`}>
-        <p className="text-slate-500 dark:text-slate-400">
-          No birth records in the map for {win.label} yet. Person pages
-          (plan 63) will feed this list.
-        </p>
+        <EmptyState
+          title={`No birth records for ${win.label} yet`}
+          actionHref="/years"
+          actionLabel="Browse years with published events"
+        >
+          People born in {win.label} will be listed here when person pages (plan
+          63) feed this list.
+        </EmptyState>
       </Section>
 
       <Section id="died" title={`Died in ${win.label}`}>
-        <p className="text-slate-500 dark:text-slate-400">
-          No death records in the map for {win.label} yet. Person pages
-          (plan 63) will feed this list.
-        </p>
+        <EmptyState
+          title={`No death records for ${win.label} yet`}
+          actionHref="/years"
+          actionLabel="Browse years with published events"
+        >
+          People who died in {win.label} will be listed here when person pages
+          (plan 63) feed this list.
+        </EmptyState>
       </Section>
 
       <Section id="topics" title={`Key topics active in ${win.label}`}>
-        <p className="text-slate-500 dark:text-slate-400">
-          No topic pages cover {win.label} yet. Topic hub pages (plan 65)
-          will feed this list.
-        </p>
+        <EmptyState
+          title={`No topics cover ${win.label} yet`}
+          actionHref="/map"
+          actionLabel="Open the map"
+        >
+          Topics active in {win.label} will be listed here when topic hub pages
+          (plan 65) feed this list.
+        </EmptyState>
       </Section>
 
       <nav

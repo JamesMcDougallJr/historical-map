@@ -290,6 +290,18 @@ export interface MapViewProps {
   homeHref?: string;
   importHref?: string;
   onRefresh?: () => void;
+  /**
+   * First-visit smart-default camera (plan 79), applied once when it
+   * first arrives - locations load after mount, so it cannot be the
+   * constructor view - unless the reader has already moved the map.
+   * The caller only passes it for a bare first visit with no saved
+   * default view; a saved view always wins. Applied instantly, never
+   * animated, so prefers-reduced-motion needs no special case.
+   */
+  initialView?: { center: [number, number]; zoom: number } | null;
+  /** Called when the reader opens (pins) an event popup. Plan 79's
+   * activation event; hover alone does not count. */
+  onEventOpened?: () => void;
 }
 
 export function MapView({
@@ -301,6 +313,8 @@ export function MapView({
   homeHref = "/",
   importHref = "/map/import",
   onRefresh,
+  initialView,
+  onEventOpened,
 }: MapViewProps): JSX.Element {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
@@ -321,6 +335,15 @@ export function MapView({
   const eventLayersRef = useRef<Map<string, BaseLayer>>(new Map());
   const groupConnectiveLayerRef = useRef<VectorLayer | null>(null);
   const mapRef = useRef<OlMap | null>(null);
+  // Plan 79: whether the smart-default camera has been applied (or
+  // forfeited by the reader moving the map first), and the latest
+  // onEventOpened callback for the once-registered OL handlers.
+  const initialViewSettledRef = useRef(false);
+  const userMovedMapRef = useRef(false);
+  const onEventOpenedRef = useRef(onEventOpened);
+  useEffect(() => {
+    onEventOpenedRef.current = onEventOpened;
+  }, [onEventOpened]);
 
   const [eventLayers, setEventLayers] = useState<EventLayer[]>(
     () => initialEventLayers ?? getEventLayers(),
@@ -570,7 +593,7 @@ export function MapView({
     const previousView = mapRef.current?.getView();
     const previousCenter = previousView?.getCenter();
     const previousZoom = previousView?.getZoom();
-    const initialView =
+    const constructorView =
       previousCenter && previousZoom !== undefined
         ? { center: previousCenter, zoom: previousZoom }
         : (() => {
@@ -586,7 +609,7 @@ export function MapView({
         ...pinLayers,
       ],
       overlays: [overlay],
-      view: new View(initialView),
+      view: new View(constructorView),
       // Drop OL's zoom/rotate buttons. The attribution stays: OSM's ODbL
       // requires it, and ol/source/OSM sets attributionsCollapsible:false so
       // OpenLayers keeps it visible. Deliberately not passing `collapsible` —
@@ -662,7 +685,10 @@ export function MapView({
 
       setHoveredLocation(full);
       overlay.setPosition(fromLonLat(full.coordinates));
-      if (pinned) setIsPinned(true);
+      if (pinned) {
+        setIsPinned(true);
+        onEventOpenedRef.current?.();
+      }
     };
 
     // Keep the popup up while the pointer is inside it, so a card can be read
@@ -757,6 +783,36 @@ export function MapView({
       map.setTarget(undefined);
     };
   }, [locations, eventLayers, loadLocationDetail]);
+
+  // Plan 79 smart default: apply the first-visit camera once, when it
+  // arrives with the locations, unless the reader got there first.
+  // Declared after the map-creation effect so mapRef is set; when that
+  // effect rebuilds the map for new locations it carries the live
+  // camera over, so the applied view survives the rebuild.
+  useEffect(() => {
+    const container = mapContainerRef.current;
+    const markMoved = () => {
+      userMovedMapRef.current = true;
+    };
+    container?.addEventListener("pointerdown", markMoved);
+    container?.addEventListener("wheel", markMoved, { passive: true });
+    container?.addEventListener("touchstart", markMoved, { passive: true });
+    return () => {
+      container?.removeEventListener("pointerdown", markMoved);
+      container?.removeEventListener("wheel", markMoved);
+      container?.removeEventListener("touchstart", markMoved);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!initialView || initialViewSettledRef.current) return;
+    const map = mapRef.current;
+    if (!map) return;
+    initialViewSettledRef.current = true;
+    if (userMovedMapRef.current) return;
+    map.getView().setCenter(fromLonLat(initialView.center));
+    map.getView().setZoom(initialView.zoom);
+  }, [initialView]);
 
   // Filter pins by timeline range.
   //
