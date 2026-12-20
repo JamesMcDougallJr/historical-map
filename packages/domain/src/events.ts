@@ -31,6 +31,18 @@ export interface HistoricalEvent {
   anchor?: string;
   /** Derived: which EventGroups list this event's id. Never written directly — storage layers populate it by scanning `memberEventIds`. */
   groupIds?: string[];
+  /**
+   * When this event was first published to the map (ISO 8601), stamped once
+   * at first write by the server storage layer (plan 73). A correction,
+   * merge or re-publish never moves it: "new" means first published only.
+   *
+   * Absent or null means unknown — the event predates publish tracking
+   * (the curated seed events, anything seeded before this field existed).
+   * Unknown is never backfilled from a file-level date: an event with no
+   * publishedAt is simply never shown as new. The plan 37 version log is
+   * the eventual durable source; this field is its minimal honest slice.
+   */
+  publishedAt?: string | null;
 }
 
 /**
