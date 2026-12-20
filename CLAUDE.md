@@ -490,6 +490,25 @@ and both are documented on the env var in `env-validation.schema.ts`:
 
 #### Cross-document duplicates at publish time
 
+**Certain matches merge, free, whatever the Jev flags say** (`libs/dedup`, `npm run
+dedup:verify`). Before anything else, `publish` merges a record into an event already on the
+map when (1) they share an **external id** naming the event itself (`ExtractedEvent.externalIds`,
+e.g. `wikidata:Q…`; structured sources set it, the LLM never does; looked up map-wide in
+`event_external_ids`, no place needed), or (2) after geocoding, a nearby event from another
+document has the **same normalized title** (case, accents, punctuation, a leading article and a
+parenthetical dropped) **and overlapping dates** (`datesOverlap`: each date spans its precision, so
+`1869` contains `1869-05-10` but `1861` and `1862` never overlap; `circa` is ±2 years). Conflicting
+ids in one scheme rule a candidate out entirely. A merged record is not a second pin: its candidate
+is resolved like an auto-resolved duplicate (`duplicate-published`, `auto: true`, `data.method`
+`external-id`/`exact-title`, overturnable from /duplicates) and kept as a **source** of the event in
+`event_attestations` (one row per record: `self` for the event's own, then `external-id`,
+`exact-title`, `jev` or `reviewer`; dismissing a held duplicate attaches it as `reviewer`, approving
+detaches it). Similar wording is **never** a merge on its own (plan 29: James chose Jev over a
+probabilistic engine for those calls); without Jev the best similarity score is recorded as a
+non-gating `duplicate-similarity` check, and `DEDUP_REVIEW_SIMILARITY` (default `0` = never) can
+hold for review above a threshold. Records that could merge (same normalized title or same id) take
+a Postgres advisory lock for match-and-write, so concurrent publishes cannot both miss each other.
+
 Two documents describing one event produce two pins (the event id hashes the document's
 `externalId`; see `plans/11-identity-and-fusion.md`). With `JEV_PUBLISH_DEDUP_ENABLED`,
 `publish` — after geocoding, before anything is written — looks up already-published events
@@ -534,10 +553,12 @@ NULL` so re-validating cannot overwrite it — without that, a **dismissed or au
 is re-derived to `publish` and then published, because publish skips resolved candidates (the
 fixture fails if the guard is removed; it also re-validates and re-publishes after every decision).
 
-Known limits: it is best-effort. Two documents publishing **concurrently** can each miss the
-other's insert (the fixture sets `PUBLISH_CONCURRENCY=1` to make it deterministic); place identity
+Known limits: the Jev path is best-effort. Two documents publishing **concurrently** can each
+miss the other's insert when the titles differ (the advisory lock covers only the certain rules;
+the fixture sets `PUBLISH_CONCURRENCY=1` to make it deterministic); place identity
 is only the 5 km radius, so name variants geocoding further apart are never compared; and it flags,
-it does not merge — fusion still needs the identity/provenance schema in plan 11. Any lookup or Jev
+it does not refine the kept event (a more precise date from a later source is recorded on its
+attestation, not applied to the pin; the map popup does not list attestations yet). Any lookup or Jev
 failure publishes as before.
 
 `duplicate-jev` and `confidence-jev` stay **non-gating** — recorded the way
@@ -651,9 +672,11 @@ meant anything the ingestion pipeline published had no layer and never rendered 
 failure invisible from both the database and the API, and indistinguishable from "publish
 didn't run". If you add a source, it gets a layer; don't reintroduce a fixed list.
 
-Two sources describing the same event therefore produce **two pins on two layers**. That is
-the current intent, not an oversight — fusing them requires event identity the codebase does
-not yet have. `plans/11-identity-and-fusion.md` records exactly what today's dedup covers
+Two sources describing the same event produce **two pins on two layers** unless publish can
+prove they are one event (a shared external id, or the same title with overlapping dates — see
+"Cross-document duplicates at publish time"); then the later record becomes a source of the first
+event in `event_attestations` and stays off the map. Anything less certain keeps both pins, by
+intent. `plans/11-identity-and-fusion.md` records exactly what today's dedup covers
 (re-running the pipeline is idempotent) and what it does not (a second document describing
 an event the first already published). Read it before changing `eventKeyFor`.
 
@@ -685,7 +708,9 @@ the first one arrives with the ingestion engine's `extract` worker (`plans/08-ex
 - `/api/parse-pdf` — PDF text extraction via `unpdf` (rate-limited 3/min)
 - `/api/fetch-content` — proxies URL fetch (used by import flow)
 - `/api/data/locations`, `/api/data/locations/[id]/events`, `/api/data/search` — CRUD over
-  `lib/server-storage.ts`, gated on an optional `x-api-key` vs `MAP_API_KEY`
+  `lib/server-storage.ts`, gated on an optional `x-api-key` vs `MAP_API_KEY` (writes need
+  full access once login is on; see `lib/api-auth.ts`)
+- `/api/access` — what the current visitor may use (login state, full access)
 - `/api/mcp` — the MCP connector
 
 ### Security
@@ -698,6 +723,25 @@ Two gotchas: `/api/mcp` is **exempt from the UA filter**, because MCP clients an
 (`mcp-remote`, the Inspector) send User-Agents matching the blocklist (`curl`, `python-requests`,
 …). And `next.config.mjs` needs its `/api/mcp/:path*` CORS block to stay **ahead of** the
 generic `/api/:path*` one, which only permits `POST, OPTIONS` and `Content-Type`.
+
+### Login (Auth0) and what it gates
+
+Off unless `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET` and `AUTH0_SECRET` are all
+set (`lib/auth/config.ts`), so local dev and both E2E suites run exactly as before. When on:
+
+- Everyone gets the preview data (`data/map-data.json`) and geojson layers.
+- **Full access** (the database, live MVT tiles, `/map/import`, `/api/parse*`,
+  `/api/fetch-content`, and every write under `/api/data`) needs either a valid `x-api-key`
+  or a signed-in user whose **verified** email is in `ALLOWED_EMAILS` (comma-separated, set
+  only in the deploy's env, never committed). See `lib/auth/access.ts`.
+- `lib/server-storage.ts` decides per request: Postgres only for full access. Outside a
+  request (stdio MCP, scripts) it keeps the plain `POSTGRES_URL` rule.
+- `middleware.ts` hands `/auth/*` to the Auth0 SDK (login, callback, logout, profile) and
+  copies its rolling-session cookie onto every other response. `/api/access` tells the
+  client what the visitor may use. `APP_BASE_URL` is optional (inferred per request).
+
+Caveat: the admin app ships `NEXT_PUBLIC_MAP_API_KEY` in its client bundle, so that key is
+effectively public and grants full access to anyone who reads it.
 
 ### Types & path alias
 

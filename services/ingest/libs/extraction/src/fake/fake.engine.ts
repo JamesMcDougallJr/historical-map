@@ -40,6 +40,9 @@ export class FakeExtractionEngine implements ExtractionEngine {
       // carries a marker the fixture's fake Jev server answers "contradicts"
       // to — the only way to exercise the grounding gate holding an event.
       const paraphrase = block.match(/^PARAPHRASE:\s*(.+)$/m)?.[1]?.trim();
+      // `EXTERNAL: <scheme> <value>` stands in for a structured source (e.g.
+      // Wikidata) that names the event itself; the LLM engine never sets these.
+      const external = block.match(/^EXTERNAL:\s*(\S+)\s+(\S+)\s*$/m);
       if (!title || !date) continue;
 
       const sourceText =
@@ -63,6 +66,7 @@ export class FakeExtractionEngine implements ExtractionEngine {
         datePrecision: "day",
         placeName: place ?? null,
         anchor: chunk.anchors[0] ?? null,
+        ...(external ? { externalIds: [{ scheme: external[1]!, value: external[2]! }] } : {}),
       });
     }
     return Promise.resolve(events);

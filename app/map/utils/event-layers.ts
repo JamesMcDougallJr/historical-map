@@ -10,6 +10,19 @@
 
 import type { EventLayer, EventSource } from "../types";
 
+export interface LayerOptions {
+  /**
+   * Whether this visitor may use live PostGIS tiles. Once login is on, only
+   * signed-in, allowlisted users do; everyone else gets the geojson preview.
+   * Defaults to true, which keeps the pre-login behaviour.
+   */
+  liveTiles?: boolean;
+}
+
+function liveTileUrl({ liveTiles = true }: LayerOptions): string | undefined {
+  return liveTiles ? process.env["NEXT_PUBLIC_MARTIN_URL"] || undefined : undefined;
+}
+
 /** Source id of the events seeded from data/map-data.json. */
 export const DEMO_SOURCE_ID = "utah-historical";
 
@@ -29,8 +42,11 @@ export const DEMO_SOURCE_ID = "utah-historical";
  * MVT whenever Martin is configured, so appending it would just duplicate
  * the demo source under a second, redundant "(PostGIS)" entry.
  */
-export function eventLayersFromSources(sources: EventSource[]): EventLayer[] {
-  const martinUrl = process.env["NEXT_PUBLIC_MARTIN_URL"];
+export function eventLayersFromSources(
+  sources: EventSource[],
+  options: LayerOptions = {},
+): EventLayer[] {
+  const martinUrl = liveTileUrl(options);
 
   return sources.map((source) =>
     martinUrl
@@ -64,7 +80,7 @@ export function eventLayersFromSources(sources: EventSource[]): EventLayer[] {
   );
 }
 
-export function getEventLayers(): EventLayer[] {
+export function getEventLayers(options: LayerOptions = {}): EventLayer[] {
   const layers: EventLayer[] = [
     {
       id: DEMO_SOURCE_ID,
@@ -77,7 +93,7 @@ export function getEventLayers(): EventLayer[] {
     },
   ];
 
-  return withMartinLayer(layers);
+  return withMartinLayer(layers, options);
 }
 
 /**
@@ -85,8 +101,11 @@ export function getEventLayers(): EventLayer[] {
  * to check the two backends agree on the same data, so pointing it at anything
  * else would defeat its purpose.
  */
-function withMartinLayer(layers: EventLayer[]): EventLayer[] {
-  const martinUrl = process.env["NEXT_PUBLIC_MARTIN_URL"];
+function withMartinLayer(
+  layers: EventLayer[],
+  options: LayerOptions,
+): EventLayer[] {
+  const martinUrl = liveTileUrl(options);
   if (martinUrl) {
     layers.push({
       id: `${DEMO_SOURCE_ID}-live`,

@@ -1,9 +1,11 @@
 // Runs once before the real-backend suite. Resets the shared local Postgres
 // database (see scripts/reset-test-db.ts for why there's no separate "test"
 // database) and reseeds it with this suite's fixture dataset.
+import type { FullConfig } from "@playwright/test";
 import { seedFixtureData } from "./fixtures/db";
+import { warmUpRoutes } from "./fixtures/warm-up";
 
-export default async function globalSetup(): Promise<void> {
+export default async function globalSetup(config: FullConfig): Promise<void> {
   if (process.env["ALLOW_TEST_DB_RESET"] !== "1") {
     throw new Error(
       "e2e-real requires ALLOW_TEST_DB_RESET=1 — running it truncates " +
@@ -24,4 +26,7 @@ export default async function globalSetup(): Promise<void> {
     "TRUNCATE event_group_members, event_groups, events, locations, sources RESTART IDENTITY CASCADE",
   );
   await seedFixtureData();
+  // The web servers are already up here: Playwright starts webServer before
+  // globalSetup.
+  await warmUpRoutes(config);
 }

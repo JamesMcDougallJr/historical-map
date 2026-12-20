@@ -6,3 +6,4 @@ export * from "./jsonb";
 export * from "./migrations";
 export * from "./duplicates";
 export * from "./geocodes";
+export * from "./attestations";

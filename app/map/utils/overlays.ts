@@ -63,6 +63,38 @@ export function filterOverlaysByYear(
 }
 
 /**
+ * True when an overlay's years overlap the inclusive range [from, to].
+ */
+export function overlayInRange(
+  overlay: HistoricalOverlay,
+  [from, to]: readonly [number, number]
+): boolean {
+  return overlay.yearRange[1] >= from && overlay.yearRange[0] <= to;
+}
+
+/**
+ * Puts a reordered subset of overlays back into the full list.
+ *
+ * The layer list can show only some overlays (the timeline filter hides the
+ * ones outside its years), so a drag there reorders just that subset. The
+ * subset's items fill the slots they held in the full list, in their new
+ * order; every other overlay keeps its place. zIndex is renumbered over the
+ * full list. Ids in `reordered` that aren't in `full` are ignored.
+ */
+export function mergeReorderedSubset(
+  full: readonly HistoricalOverlay[],
+  reordered: readonly HistoricalOverlay[]
+): HistoricalOverlay[] {
+  const fullIds = new Set(full.map((o) => o.id));
+  const queue = reordered.filter((o) => fullIds.has(o.id));
+  const moved = new Set(queue.map((o) => o.id));
+  let next = 0;
+  return full
+    .map((o) => (moved.has(o.id) ? queue[next++]! : o))
+    .map((o, index) => ({ ...o, zIndex: index + 1 }));
+}
+
+/**
  * Sorts overlays by zIndex for proper layer ordering
  */
 export function sortOverlaysByZIndex(
