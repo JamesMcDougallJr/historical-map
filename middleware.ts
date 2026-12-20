@@ -19,6 +19,9 @@ interface RateLimitConfig {
 const RATE_LIMITS: Record<string, RateLimitConfig> = {
   "/api/parse-pdf": { maxRequests: 3, windowMs: 60_000 },
   "/api/parse": { maxRequests: 10, windowMs: 60_000 },
+  // Citable-query minting burst limit (plan 76); the durable per-IP daily
+  // cap lives in lib/stored-queries.ts, this only stops a fast loop.
+  "/api/q": { maxRequests: 10, windowMs: 60_000 },
 };
 
 // Bounded map to prevent unbounded memory growth

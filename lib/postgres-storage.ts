@@ -136,6 +136,27 @@ export function ensureSchema(): Promise<void> {
         PRIMARY KEY (group_id, event_id)
       )`;
     await db`CREATE INDEX IF NOT EXISTS event_group_members_event_idx ON event_group_members (event_id)`;
+
+    // Stored citable queries (plan 76). Insert-only by design: there is no
+    // update or delete path anywhere in the codebase, because a citation
+    // that 404s or silently changes is worse than a large table. The
+    // result_entries column is the honest-slice stand-in for plan 37
+    // version rows (see lib/citable-queries.ts); creator_ip_hash is an
+    // HMAC of the minter's IP for the per-IP daily cap, never the raw IP.
+    await db`
+      CREATE TABLE IF NOT EXISTS stored_queries (
+        id                text PRIMARY KEY,
+        query_json        text NOT NULL,
+        executed_at       timestamptz NOT NULL,
+        result_hash       text NOT NULL,
+        result_count      int NOT NULL,
+        result_entries    jsonb NOT NULL,
+        citation_json     jsonb NOT NULL,
+        data_version      text NOT NULL,
+        data_last_updated text NOT NULL,
+        creator_ip_hash   text NOT NULL
+      )`;
+    await db`CREATE INDEX IF NOT EXISTS stored_queries_creator_idx ON stored_queries (creator_ip_hash, executed_at)`;
   })();
   return schemaReady;
 }
@@ -682,4 +703,92 @@ async function resolveGroupEventIds(
     { event_id: string }[]
   >`SELECT DISTINCT event_id FROM event_group_members WHERE group_id = ANY(${groupIds})`;
   return rows.map((r) => r.event_id);
+}
+
+// ── Stored citable queries (plan 76) ────────────────────────────────────────
+// Insert-only. The row shape is lib/citable-queries.ts StoredQueryRecord
+// plus the creator IP hash; this file stays ignorant of the spec internals
+// (query_json, result_entries and citation_json are opaque here), so the
+// spec can evolve without touching storage.
+
+export interface StoredQueryRow {
+  id: string;
+  queryJson: string;
+  executedAt: string;
+  resultHash: string;
+  resultCount: number;
+  resultEntries: unknown;
+  citation: unknown;
+  dataVersion: string;
+  dataLastUpdated: string;
+  creatorIpHash: string;
+}
+
+interface StoredQueryDbRow {
+  id: string;
+  query_json: string;
+  executed_at: Date;
+  result_hash: string;
+  result_count: number;
+  result_entries: unknown;
+  citation_json: unknown;
+  data_version: string;
+  data_last_updated: string;
+  creator_ip_hash: string;
+}
+
+function toStoredQueryRow(row: StoredQueryDbRow): StoredQueryRow {
+  return {
+    id: row.id,
+    queryJson: row.query_json,
+    executedAt: new Date(row.executed_at).toISOString(),
+    resultHash: row.result_hash,
+    resultCount: row.result_count,
+    resultEntries: row.result_entries,
+    citation: row.citation_json,
+    dataVersion: row.data_version,
+    dataLastUpdated: row.data_last_updated,
+    creatorIpHash: row.creator_ip_hash,
+  };
+}
+
+/** Inserts a stored query. Returns false on id collision (caller retries
+ * with a fresh id); never overwrites an existing citation. */
+export async function insertStoredQuery(
+  row: StoredQueryRow,
+): Promise<boolean> {
+  await ensureSchema();
+  const result = await sql()`
+    INSERT INTO stored_queries
+      (id, query_json, executed_at, result_hash, result_count,
+       result_entries, citation_json, data_version, data_last_updated,
+       creator_ip_hash)
+    VALUES (${row.id}, ${row.queryJson}, ${row.executedAt}, ${row.resultHash},
+            ${row.resultCount}, ${sql().json(row.resultEntries as never)},
+            ${sql().json(row.citation as never)}, ${row.dataVersion},
+            ${row.dataLastUpdated}, ${row.creatorIpHash})
+    ON CONFLICT (id) DO NOTHING`;
+  return result.count > 0;
+}
+
+export async function getStoredQuery(
+  id: string,
+): Promise<StoredQueryRow | null> {
+  await ensureSchema();
+  const rows = await sql()<StoredQueryDbRow[]>`
+    SELECT * FROM stored_queries WHERE id = ${id}`;
+  const row = rows[0];
+  return row ? toStoredQueryRow(row) : null;
+}
+
+/** Mints by one creator since a timestamp: the per-IP daily cap input. */
+export async function countStoredQueriesByCreatorSince(
+  creatorIpHash: string,
+  sinceIso: string,
+): Promise<number> {
+  await ensureSchema();
+  const rows = await sql()<{ count: number }[]>`
+    SELECT COUNT(*)::int AS count FROM stored_queries
+    WHERE creator_ip_hash = ${creatorIpHash} AND executed_at >= ${sinceIso}`;
+  return rows[0]?.count ?? 0;
 }
