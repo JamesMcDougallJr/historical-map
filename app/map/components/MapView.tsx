@@ -43,6 +43,7 @@ import {
   overlayInRange,
 } from "../utils/overlays";
 import { getEventLayers, mvtQueryString } from "../utils/event-layers";
+import { setFeatureCursor } from "../utils/map-cursor";
 import {
   GROUP_CONNECTIVE_THRESHOLD_KM,
   maxPairwiseDistanceKm,
@@ -739,7 +740,11 @@ export function MapView({
     popupEl.addEventListener("mouseleave", onPopupLeave);
 
     map.on("pointermove", (evt) => {
-      if (evt.dragging) return;
+      if (evt.dragging) {
+        // Panning: the grab hand (global.css), even if a pin is under the pointer.
+        setFeatureCursor(map, false);
+        return;
+      }
       // Browsing inside the popup — leave it alone until the pointer exits it.
       if (isPopupHoveredRef.current) return;
 
@@ -754,7 +759,7 @@ export function MapView({
       });
 
       if (isPinnedRef.current) {
-        map.getTargetElement().style.cursor = feature ? "pointer" : "";
+        setFeatureCursor(map, Boolean(feature));
         return;
       }
 
@@ -764,13 +769,13 @@ export function MapView({
           hoveredLocationIdRef.current = locationData.id;
           void openPopup(locationData, false);
         }
-        map.getTargetElement().style.cursor = "pointer";
+        setFeatureCursor(map, true);
       } else {
         hoverTimeoutRef.current = setTimeout(() => {
           setHoveredLocation(null);
           overlay.setPosition(undefined);
         }, 300);
-        map.getTargetElement().style.cursor = "";
+        setFeatureCursor(map, false);
       }
     });
 
