@@ -64,8 +64,8 @@ export default async function CalendarsPage(): Promise<JSX.Element> {
           {info.dataLastUpdated.slice(0, 10)}). Only events dated to a
           specific day appear: a year-only or circa event has no day to
           recur on, and none is pinned to 1 January. A 29 February event
-          appears only in leap years. Each entry links back to its year
-          page on the map.
+          appears only in leap years. Each entry links back to the event's
+          own page on the map.
         </p>
         <p className="mt-3 break-all rounded-lg bg-slate-100 p-3 font-mono text-sm dark:bg-slate-800">
           {feedUrl}
