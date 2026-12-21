@@ -38,7 +38,8 @@
     "version-history:verify": "tsx scripts/verify-version-history.ts",
     "citable-queries:verify": "tsx scripts/verify-citable-queries.ts",
     "print:verify": "tsx scripts/verify-print.ts",
-    "onboarding:verify": "tsx scripts/verify-onboarding.ts"
+    "onboarding:verify": "tsx scripts/verify-onboarding.ts",
+    "calendar-feeds:verify": "tsx scripts/verify-calendar-feeds.ts"
   },
   "dependencies": {
     "@allmaps/openlayers": "^1.0.0-beta.84",
