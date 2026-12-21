@@ -58,15 +58,24 @@ export function formatDate(
   precision?: DatePrecision,
   dateText?: string,
 ): string {
-  const parts = isoDate.split("-");
-  const isoYear = parts[0];
-  if (!isoYear) return isoDate;
-  // ISO years are zero-padded ("0079"); readers expect "79".
-  const year = /^\d+$/.test(isoYear) ? String(Number(isoYear)) : isoYear;
+  // A BCE date starts with a minus ("-0490-09-12" is 491 BCE, astronomical
+  // numbering), so a plain split on "-" lost the year and the raw ISO
+  // string was shown. Pull the signed year off the front instead.
+  const signed = /^([+-]?)(\d+)((?:-.*)?)$/.exec(isoDate);
+  if (!signed) return isoDate;
+  const astroYear = Number(`${signed[1]}${signed[2]}`);
+  const isBce = astroYear <= 0;
+  // ISO years are zero-padded ("0079"); readers expect "79". Year 0 is
+  // 1 BCE: there is no year 0 to show.
+  const year = isBce ? `${1 - astroYear} BCE` : String(astroYear);
+  const parts = [signed[2], ...(signed[3] ?? "").split("-").slice(1)];
 
   switch (precision) {
     case "decade":
-      return `${year.slice(0, -1)}0s`;
+      // The 40s BCE is 49-40 BCE, matching lib/years.ts.
+      return isBce
+        ? `${Math.floor((1 - astroYear) / 10) * 10}s BCE`
+        : `${year.slice(0, -1)}0s`;
     case "circa":
       return `c. ${year}`;
     case "season":
