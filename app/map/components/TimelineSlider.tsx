@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { timelineMarkers } from "../utils/timeline-bounds";
+import { formatYear } from "../../../lib/years";
 
 interface TimelineSliderProps {
   minYear: number;
@@ -91,7 +92,9 @@ export function TimelineSlider({
       {/* Enable toggle */}
       <div className="px-4 py-3 border-b border-slate-700 flex items-center justify-between">
         <span className="text-sm text-slate-300">
-          {isEnabled ? `${range[0]}–${range[1]}` : "Filter by year"}
+          {isEnabled
+            ? `${formatYear(range[0])}–${formatYear(range[1])}`
+            : "Filter by year"}
         </span>
         <label className="relative inline-flex items-center cursor-pointer">
           <input
@@ -112,11 +115,11 @@ export function TimelineSlider({
         {/* Range Display */}
         <div className="flex items-center justify-center gap-3 mb-4">
           <span className="text-2xl font-bold text-white tabular-nums">
-            {range[0]}
+            {formatYear(range[0])}
           </span>
           <span className="text-slate-500">–</span>
           <span className="text-2xl font-bold text-white tabular-nums">
-            {range[1]}
+            {formatYear(range[1])}
           </span>
         </div>
         <p className="text-xs text-slate-400 text-center mb-4">
@@ -198,18 +201,19 @@ export function TimelineSlider({
                   }}
                   disabled={!isEnabled}
                 >
-                  {decade}
+                  {formatYear(decade)}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Quick Presets */}
+        {/* Quick Presets. A preset that lies wholly outside the span is
+            disabled: clamping would otherwise turn it into a one-year range. */}
         <div className="flex gap-2 mt-2">
           <button
             onClick={() => onRangeChange([minYear, 1850])}
-            disabled={!isEnabled}
+            disabled={!isEnabled || minYear >= 1850}
             data-testid="timeline-preset-pre-1850"
             className="flex-1 px-2 py-1.5 bg-slate-700 hover:bg-slate-600 disabled:bg-slate-800 disabled:text-slate-600 text-white text-xs rounded transition-colors"
           >
@@ -217,7 +221,7 @@ export function TimelineSlider({
           </button>
           <button
             onClick={() => onRangeChange([1850, 1920])}
-            disabled={!isEnabled}
+            disabled={!isEnabled || minYear >= 1920 || maxYear <= 1850}
             data-testid="timeline-preset-1850-1920"
             className="flex-1 px-2 py-1.5 bg-slate-700 hover:bg-slate-600 disabled:bg-slate-800 disabled:text-slate-600 text-white text-xs rounded transition-colors"
           >
@@ -225,7 +229,7 @@ export function TimelineSlider({
           </button>
           <button
             onClick={() => onRangeChange([1920, maxYear])}
-            disabled={!isEnabled}
+            disabled={!isEnabled || maxYear <= 1920}
             data-testid="timeline-preset-post-1920"
             className="flex-1 px-2 py-1.5 bg-slate-700 hover:bg-slate-600 disabled:bg-slate-800 disabled:text-slate-600 text-white text-xs rounded transition-colors"
           >

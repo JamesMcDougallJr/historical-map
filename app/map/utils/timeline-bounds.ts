@@ -87,7 +87,11 @@ export function timelineMarkers(min: number, max: number): number[] {
   const step = steps.find((s) => span / s <= 10) ?? 1000;
   const markers: number[] = [];
   for (let year = Math.ceil(min / step) * step; year <= max; year += step) {
-    markers.push(year);
+    // Years are astronomical (0 is 1 BCE). Shift round years at or below 0
+    // up by one so their BCE labels come out round too: -500 would read
+    // "501 BCE", -499 reads "500 BCE", and 0 becomes year 1.
+    const marker = year <= 0 && year + 1 <= max ? year + 1 : year;
+    markers.push(marker);
   }
   return markers;
 }
