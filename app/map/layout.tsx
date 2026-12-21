@@ -26,8 +26,9 @@ export default function MapLayout({
           by following links, in the raw HTML a first-wave crawl reads.
           This layout is a server component, so the link is server-rendered
           even though the map itself is client-rendered behind Suspense.
-          Offset past the OpenLayers zoom controls in the top-left. */}
-      <nav aria-label="Site" className="absolute top-4 left-14 z-20">
+          It sits on the row under the search box (top-4, 44px tall), with
+          the tour button beside it; the map has no zoom buttons. */}
+      <nav aria-label="Site" className="absolute top-20 left-4 z-20">
         <Link
           href="/years"
           className="block rounded-lg bg-black/60 px-3 py-2 text-sm text-white shadow-lg backdrop-blur-sm hover:bg-black/80"

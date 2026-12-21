@@ -1408,7 +1408,11 @@ export function MapView({
       {/* Stats, score and the map menu — one row, so they can't overlap. Both
           stats and ScoreBadge used to position themselves absolutely in the
           same corner and collide. */}
-      <div data-print-hide="" className="absolute top-4 right-4 z-10 flex items-center gap-2">
+      {/* Below lg the search box spans the top row and the Years link and
+          tour button take the second, so these controls drop to a third
+          row, wrapping to two lines on a phone; from lg up there is room
+          beside the search box. */}
+      <div data-print-hide="" className="absolute top-[8.5rem] right-4 z-10 flex max-w-[calc(100%-2rem)] flex-wrap items-center justify-end gap-2 lg:top-4 [&>*]:shrink-0">
         <div
           data-testid="pin-stats"
           className="bg-black/60 backdrop-blur-sm px-3 py-2 rounded-lg text-sm text-white shadow-lg whitespace-nowrap"
