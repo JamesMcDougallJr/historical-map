@@ -50,6 +50,19 @@ function s3Client(): S3Client | null {
   });
 }
 
+/**
+ * Percent-encodes a filename for `filename*=` (RFC 5987/8187).
+ * `encodeURIComponent` leaves ' ( ) * as they are, but a bare ' ends the
+ * charset and language fields, so a title like "Lincoln's letter" made the
+ * header invalid and browsers fell back to a generic name.
+ */
+function encodeRfc5987(value: string): string {
+  return encodeURIComponent(value).replace(
+    /['()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+}
+
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -84,7 +97,7 @@ export async function GET(
       Bucket: bucket,
       Key: doc.originalKey,
       ...(doc.contentType ? { ResponseContentType: doc.contentType } : {}),
-      ResponseContentDisposition: `inline; filename*=UTF-8''${encodeURIComponent(filename)}`,
+      ResponseContentDisposition: `inline; filename*=UTF-8''${encodeRfc5987(filename)}`,
     }),
     { expiresIn: PRESIGN_TTL_SECONDS },
   );
