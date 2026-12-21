@@ -31,9 +31,55 @@ function sql() {
   if (!client) {
     const url = process.env["POSTGRES_URL"];
     if (!url) throw new Error("POSTGRES_URL is not set");
-    client = postgres(url, { max: 5 });
+    client = postgres(url, {
+      max: 5,
+      // Hand `date` columns back as Postgres's own text ("1850-01-01",
+      // "0490-09-12 BC") instead of a JS Date: postgres.js can't parse BC
+      // dates, so any BC event made every read that touched it throw.
+      types: {
+        date: {
+          to: 1082,
+          from: [1082],
+          serialize: (value: string) => value,
+          parse: (value: string) => value,
+        },
+      },
+    });
   }
   return client;
+}
+
+const ISO_DATE = /^([+-]?)(\d{1,6})-(\d{2})-(\d{2})$/;
+const PG_DATE = /^(\d{1,6})-(\d{2})-(\d{2})( BC)?$/;
+
+function pad4(n: number): string {
+  return String(n).padStart(4, "0");
+}
+
+/**
+ * An ISO date the app uses ("1850-01-01", "-0490-09-12", astronomical years,
+ * so year 0 = 1 BC) as Postgres date input. Postgres has no signed years: it
+ * reads "-0490-09-12" as 490 AD, so BC years are written with " BC".
+ * Anything else is passed through for Postgres to parse or reject.
+ */
+export function isoToPgDate(iso: string): string {
+  const m = ISO_DATE.exec(iso.trim());
+  if (!m) return iso;
+  const year = Number(m[2]) * (m[1] === "-" ? -1 : 1);
+  return year <= 0
+    ? `${pad4(1 - year)}-${m[3]}-${m[4]} BC`
+    : `${pad4(year)}-${m[3]}-${m[4]}`;
+}
+
+/** The reverse of isoToPgDate: Postgres date text back to an ISO date. */
+export function pgDateToIso(text: string): string {
+  const m = PG_DATE.exec(text.trim());
+  if (!m) return text;
+  const year = Number(m[1]);
+  if (!m[4]) return `${pad4(year)}-${m[2]}-${m[3]}`;
+  const astronomical = 1 - year;
+  const sign = astronomical < 0 ? "-" : "";
+  return `${sign}${pad4(Math.abs(astronomical))}-${m[2]}-${m[3]}`;
 }
 
 interface LocationRow {
@@ -221,8 +267,8 @@ function toEvent(row: EventRow, groupIds?: string[]): HistoricalEvent {
   const event: HistoricalEvent = {
     id: row.id,
     title: row.title,
-    // `date` comes back as a Date; the app wants YYYY-MM-DD.
-    date: new Date(row.date).toISOString().slice(0, 10),
+    // `date` comes back as Postgres text (see sql()); the app wants ISO.
+    date: pgDateToIso(row.date),
     description: row.description,
   };
   if (row.image_url) event.imageUrl = row.image_url;
@@ -437,7 +483,7 @@ async function insertEvent(
 ): Promise<void> {
   await sql()`
     INSERT INTO events (id, location_id, source_id, title, date, description, image_url, source, tags, date_precision, date_text, source_calendar, source_date_string, conversion_method, published_at)
-    VALUES (${e.id}, ${locationId}, ${e.sourceId ?? null}, ${e.title}, ${e.date},
+    VALUES (${e.id}, ${locationId}, ${e.sourceId ?? null}, ${e.title}, ${isoToPgDate(e.date)},
             ${e.description}, ${e.imageUrl ?? null}, ${e.source ?? null},
             ${e.tags ?? null}, ${e.datePrecision ?? null}, ${e.dateText ?? null},
             ${e.sourceCalendar ?? null}, ${e.sourceDateString ?? null},
@@ -496,7 +542,7 @@ export async function updateEvent(
   const rows = await sql()<EventRow[]>`
     UPDATE events
     SET title = COALESCE(${patch.title ?? null}, title),
-        date = COALESCE(${patch.date ?? null}, date),
+        date = COALESCE(${patch.date ? isoToPgDate(patch.date) : null}, date),
         description = COALESCE(${patch.description ?? null}, description),
         date_precision = COALESCE(${patch.datePrecision ?? null}, date_precision),
         date_text = COALESCE(${patch.dateText ?? null}, date_text),
