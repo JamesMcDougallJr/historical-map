@@ -30,7 +30,8 @@
     "discoverability:verify": "tsx scripts/verify-discoverability.ts",
     "search:verify": "tsx scripts/verify-search-suggest.ts",
     "compare:verify": "tsx scripts/verify-compare.ts",
-    "classroom:verify": "tsx scripts/verify-classroom.ts"
+    "classroom:verify": "tsx scripts/verify-classroom.ts",
+    "near:verify": "tsx scripts/verify-near.ts"
   },
   "dependencies": {
     "@allmaps/openlayers": "^1.0.0-beta.84",

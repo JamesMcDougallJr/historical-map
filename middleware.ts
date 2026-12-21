@@ -23,6 +23,10 @@ const RATE_LIMITS: Record<string, RateLimitConfig> = {
   // Plan 68 suggest endpoint: fires per typing pause, so the burst
   // allowance is higher than full search but still bounded per IP.
   "/api/search/suggest": { maxRequests: 120, windowMs: 60_000 },
+  // Plan 71/43: the near radius query is cheap and a bot could walk the
+  // map one circle at a time, so it gets its own per-IP limit. A reader
+  // tapping Near me and changing radius a few times stays far under it.
+  "/api/data/near": { maxRequests: 30, windowMs: 60_000 },
 };
 
 // Bounded map to prevent unbounded memory growth
