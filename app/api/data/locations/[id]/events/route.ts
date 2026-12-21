@@ -3,20 +3,15 @@ import * as storage from "@/lib/server-storage";
 import { generateEventId } from "@/app/map/utils/storage";
 import { corsPreflight } from "@/lib/cors";
 import type { HistoricalEvent } from "@/app/map/types";
+import { canWrite } from "@/lib/api-auth";
 
 export const OPTIONS = corsPreflight;
-
-function checkApiKey(req: NextRequest): boolean {
-  const key = process.env["MAP_API_KEY"];
-  if (!key) return true;
-  return req.headers.get("x-api-key") === key;
-}
 
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!checkApiKey(req)) {
+  if (!(await canWrite(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

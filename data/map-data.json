@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastUpdated": "2026-03-24T00:00:00.000Z",
+  "lastUpdated": "2026-12-20T00:00:00.000Z",
   "locations": [
     {
       "id": "salt-lake-city-utah-wsnl",
@@ -16,7 +16,11 @@
           "date": "1847-07-24",
           "description": "Brigham Young leads the first company of Mormon (LDS) pioneers into the Salt Lake Valley, famously declaring \"This is the right place.\" Over 70,000 pioneers would eventually follow the trail west to settle Utah.",
           "source": "Church History Library, LDS Church",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "settlement",
+            "religion"
+          ]
         },
         {
           "id": "event-1773867510516-ahgct30",
@@ -24,7 +28,11 @@
           "date": "1896-01-04",
           "description": "Utah is admitted to the Union as the 45th state, following decades of tension over polygamy practiced by members of the LDS Church. Utah's statehood came after Congress passed the Edmunds-Tucker Act and church leadership officially renounced polygamy in 1890.",
           "source": "Utah Division of State History",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "politics",
+            "statehood"
+          ]
         },
         {
           "id": "event-seed-slc-temple",
@@ -32,7 +40,11 @@
           "date": "1893-04-06",
           "description": "After 40 years of construction, the Salt Lake Temple is dedicated. The granite structure, designed by Truman O. Angell, became the centerpiece of Temple Square and a symbol of the LDS Church's permanence in the West.",
           "source": "Church History Library, LDS Church",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "religion",
+            "architecture"
+          ]
         },
         {
           "id": "event-seed-slc-telegraph",
@@ -40,7 +52,11 @@
           "date": "1861-10-18",
           "description": "The transcontinental telegraph line is completed when the western and eastern lines meet in Salt Lake City. Brigham Young sends one of the first messages, and the telegraph effectively ends the Pony Express after just 18 months of operation.",
           "source": "Utah Division of State History",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "communication",
+            "technology"
+          ]
         }
       ]
     },
@@ -58,7 +74,11 @@
           "date": "1869-05-10",
           "description": "The First Transcontinental Railroad is completed at Promontory Summit, Utah, when the Central Pacific and Union Pacific railroads are joined with a ceremonial golden spike. This landmark connected the East and West coasts of the United States by rail for the first time.",
           "source": "National Park Service - Golden Spike National Historical Park",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "railroads",
+            "technology"
+          ]
         }
       ]
     },
@@ -72,11 +92,14 @@
       "events": [
         {
           "id": "event-1773867514989-76t74r3",
-          "title": "Dom\u00ednguez\u2013Escalante Expedition Enters Utah",
+          "title": "Domínguez–Escalante Expedition Enters Utah",
           "date": "1776-07-29",
-          "description": "The Dom\u00ednguez\u2013Escalante Expedition, led by Spanish Franciscan friars, enters present-day Utah near Dinosaur National Monument. They were the first Europeans to explore the interior of the Great Basin and recorded detailed accounts of the land and its Native peoples.",
+          "description": "The Domínguez–Escalante Expedition, led by Spanish Franciscan friars, enters present-day Utah near Dinosaur National Monument. They were the first Europeans to explore the interior of the Great Basin and recorded detailed accounts of the land and its Native peoples.",
           "source": "Utah Historical Quarterly",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "exploration"
+          ]
         },
         {
           "id": "event-seed-dino-quarry",
@@ -84,7 +107,11 @@
           "date": "1909-08-17",
           "description": "Paleontologist Earl Douglass of the Carnegie Museum discovers eight tail bones of an Apatosaurus in the Morrison Formation near Jensen, Utah. The site would yield thousands of fossils and became Dinosaur National Monument in 1915.",
           "source": "National Park Service - Dinosaur National Monument",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "science",
+            "paleontology"
+          ]
         }
       ]
     },
@@ -102,7 +129,10 @@
           "date": "1862-07-26",
           "description": "Colonel Patrick Connor leads U.S. Army troops to establish Camp Douglas near Salt Lake City to keep watch over the Mormon community during the Civil War and protect mail and telegraph lines along the Overland Trail.",
           "source": "Fort Douglas Military Museum",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "military"
+          ]
         }
       ]
     },
@@ -120,7 +150,11 @@
           "date": "1916-05-31",
           "description": "Zion National Park is established as Mukuntuweap National Monument in 1909 and redesignated as Zion National Monument in 1918, becoming a full national park in 1919. It is Utah's first national park, protecting the stunning Zion Canyon carved by the Virgin River.",
           "source": "National Park Service",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "parks",
+            "conservation"
+          ]
         }
       ]
     },
@@ -134,11 +168,16 @@
       "events": [
         {
           "id": "event-1773867527093-5vrrhxu",
-          "title": "Bingham Canyon: World's Largest Open-Pit Mine",
-          "date": "1957-01-01",
-          "description": "The Kennecott Bingham Canyon Mine, one of the world's largest open-pit copper mines, reaches full modern production. Mining operations began in 1906 and the mine has produced more copper than any other mine in history, also yielding gold, silver, and molybdenum.",
+          "title": "Open-Pit Copper Mining Begins at Bingham Canyon",
+          "date": "1906-01-01",
+          "description": "The Utah Copper Company starts mining low-grade copper ore with steam shovels in an open pit, an approach pioneered by engineer Daniel Jackling. The pit grew into one of the largest human-made excavations on Earth.",
           "source": "Kennecott Utah Copper / Rio Tinto",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "datePrecision": "year",
+          "tags": [
+            "mining",
+            "industry"
+          ]
         }
       ]
     },
@@ -156,7 +195,12 @@
           "date": "1200-01-01",
           "description": "Ancestral Puebloan peoples build extensive cliff dwellings, granaries, and rock art panels along Comb Ridge and throughout Cedar Mesa in southeast Utah. These communities were part of a vast cultural network stretching across the Four Corners region before a prolonged drought contributed to migration south by the late 1200s.",
           "source": "Bureau of Land Management - Bears Ears Region",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "datePrecision": "circa",
+          "tags": [
+            "indigenous",
+            "archaeology"
+          ]
         }
       ]
     },
@@ -171,10 +215,15 @@
         {
           "id": "event-seed-fremont-culture",
           "title": "Fremont Culture Villages in Clear Creek Canyon",
-          "date": "0900-01-01",
+          "date": "1100-01-01",
           "description": "The Fremont people establish villages in Clear Creek Canyon, leaving behind one of the largest collections of rock art in Utah. The Fremont culture, distinct from the Ancestral Puebloans to the south, practiced a mix of farming and foraging across much of present-day Utah from roughly 200 to 1300 CE.",
           "source": "Utah Division of State Parks - Fremont Indian State Park",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "datePrecision": "circa",
+          "tags": [
+            "indigenous",
+            "archaeology"
+          ]
         }
       ]
     },
@@ -192,15 +241,24 @@
           "date": "1850-06-01",
           "description": "Captain Howard Stansbury of the U.S. Army Corps of Topographical Engineers completes the first detailed survey and map of the Great Salt Lake and surrounding valley. His report brought national attention to the region's geography and resources.",
           "source": "U.S. Army Corps of Topographical Engineers",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "datePrecision": "season",
+          "dateText": "Spring 1850",
+          "tags": [
+            "exploration",
+            "science"
+          ]
         },
         {
           "id": "event-seed-gsl-fremont-explorer",
-          "title": "John C. Fr\u00e9mont Explores the Great Salt Lake",
+          "title": "John C. Frémont Explores the Great Salt Lake",
           "date": "1843-09-06",
-          "description": "Explorer John C. Fr\u00e9mont and Kit Carson reach the Great Salt Lake on Fr\u00e9mont's second western expedition. Fr\u00e9mont's widely published reports helped popularize the West and encouraged emigration along what became the Oregon and California trails.",
+          "description": "Explorer John C. Frémont and Kit Carson reach the Great Salt Lake on Frémont's second western expedition. Frémont's widely published reports helped popularize the West and encouraged emigration along what became the Oregon and California trails.",
           "source": "Utah Historical Quarterly",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "exploration"
+          ]
         }
       ]
     },
@@ -216,9 +274,13 @@
           "id": "event-seed-bear-river",
           "title": "Bear River Massacre",
           "date": "1863-01-29",
-          "description": "Colonel Patrick Connor leads federal troops from Camp Douglas in an attack on a Northwestern Shoshone winter camp along the Bear River (near present-day Preston, Idaho, then part of Washington Territory). An estimated 250\u2013400 Shoshone men, women, and children are killed, making it one of the deadliest massacres of Native Americans in U.S. history.",
+          "description": "Colonel Patrick Connor leads federal troops from Camp Douglas in an attack on a Northwestern Shoshone winter camp along the Bear River (near present-day Preston, Idaho, then part of Washington Territory). An estimated 250–400 Shoshone men, women, and children are killed, making it one of the deadliest massacres of Native Americans in U.S. history.",
           "source": "National Park Service - National Historic Landmark",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "indigenous",
+            "conflict"
+          ]
         }
       ]
     },
@@ -236,7 +298,11 @@
           "date": "1857-09-11",
           "description": "A wagon train of Arkansas emigrants bound for California is attacked at Mountain Meadows in southern Utah. Local Mormon militia members and some Paiute allies killed approximately 120 men, women, and older children. The massacre occurred during the Utah War tensions between the LDS Church and the federal government. John D. Lee was later tried and executed for his role.",
           "source": "Utah Division of State History",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "conflict",
+            "religion"
+          ]
         }
       ]
     },
@@ -254,7 +320,12 @@
           "date": "1868-01-01",
           "description": "Soldiers from Fort Douglas discover silver ore in the mountains above Park City, launching one of Utah's richest mining districts. By the 1880s, Park City was producing millions of dollars in silver, lead, and zinc, and the Ontario Mine became one of the most profitable silver mines in the country.",
           "source": "Park City Historical Society & Museum",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "datePrecision": "year",
+          "tags": [
+            "mining",
+            "economy"
+          ]
         },
         {
           "id": "event-seed-park-city-olympics",
@@ -262,7 +333,10 @@
           "date": "2002-02-08",
           "description": "The XIX Olympic Winter Games open in Salt Lake City, with alpine, cross-country, ski jumping, and bobsled events held at venues in and around Park City. The Games were a major economic and cultural milestone for Utah, attracting athletes from 77 nations.",
           "source": "Utah Olympic Legacy Foundation",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "sports"
+          ]
         }
       ]
     },
@@ -280,7 +354,11 @@
           "date": "1942-09-11",
           "description": "The Central Utah Relocation Center (Topaz) opens in the desert west of Delta, Utah, as one of ten War Relocation Authority camps for Japanese Americans forcibly relocated from the West Coast during World War II. At its peak, over 8,000 people were confined at Topaz in harsh conditions until the camp closed in October 1945.",
           "source": "Topaz Museum, Delta, Utah",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "world war ii",
+            "civil rights"
+          ]
         }
       ]
     },
@@ -298,7 +376,11 @@
           "date": "1928-02-25",
           "description": "Bryce Canyon is designated a national park, protecting its iconic amphitheaters of red, orange, and white hoodoos formed by frost weathering and stream erosion. Ebenezer Bryce, a Scottish Mormon pioneer who homesteaded nearby in the 1870s, reportedly described the canyon as \"a hell of a place to lose a cow.\"",
           "source": "National Park Service - Bryce Canyon",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "parks",
+            "conservation"
+          ]
         }
       ]
     },
@@ -316,7 +398,11 @@
           "date": "1929-04-12",
           "description": "President Herbert Hoover designates Arches as a national monument, protecting over 2,000 natural stone arches near Moab. Hungarian-born prospector Alexander Ringhoffer first brought the area's formations to the attention of the Rio Grande Western Railroad, which lobbied for protection. Arches became a national park in 1971.",
           "source": "National Park Service - Arches",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "parks",
+            "conservation"
+          ]
         }
       ]
     },
@@ -332,9 +418,13 @@
           "id": "event-seed-capitol-reef",
           "title": "Capitol Reef Becomes a National Park",
           "date": "1971-12-18",
-          "description": "Capitol Reef is elevated from national monument to national park, protecting the Waterpocket Fold \u2014 a 100-mile geologic monocline. The area was home to the Fremont people and later served as a hideout for Butch Cassidy. Mormon settlers planted orchards in the Fruita area that visitors still harvest today.",
+          "description": "Capitol Reef is elevated from national monument to national park, protecting the Waterpocket Fold — a 100-mile geologic monocline. The area was home to the Fremont people and later served as a hideout for Butch Cassidy. Mormon settlers planted orchards in the Fruita area that visitors still harvest today.",
           "source": "National Park Service - Capitol Reef",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "parks",
+            "conservation"
+          ]
         }
       ]
     },
@@ -352,7 +442,11 @@
           "date": "1964-09-12",
           "description": "President Lyndon Johnson signs legislation creating Canyonlands National Park, preserving 337,598 acres of dramatic desert landscape carved by the Colorado and Green Rivers. Secretary of the Interior Stewart Udall championed the park after visiting the area by river.",
           "source": "National Park Service - Canyonlands",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "parks",
+            "conservation"
+          ]
         }
       ]
     },
@@ -368,9 +462,13 @@
           "id": "event-seed-bears-ears",
           "title": "Bears Ears National Monument Designated",
           "date": "2016-12-28",
-          "description": "President Barack Obama designates Bears Ears National Monument, protecting 1.35 million acres of culturally significant landscape in southeastern Utah. The monument was the result of an unprecedented proposal by a coalition of five Native American tribes \u2014 the Hopi, Navajo, Ute Mountain Ute, Ute Indian Tribe, and Zuni \u2014 to protect over 100,000 archaeological and cultural sites.",
+          "description": "President Barack Obama designates Bears Ears National Monument, protecting 1.35 million acres of culturally significant landscape in southeastern Utah. The monument was the result of an unprecedented proposal by a coalition of five Native American tribes — the Hopi, Navajo, Ute Mountain Ute, Ute Indian Tribe, and Zuni — to protect over 100,000 archaeological and cultural sites.",
           "source": "Bureau of Land Management",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "parks",
+            "indigenous"
+          ]
         }
       ]
     },
@@ -388,7 +486,12 @@
           "date": "1870-03-08",
           "description": "The Utah Central Railroad connects Salt Lake City to Ogden, making Ogden the junction point for the transcontinental railroad. For decades, nearly every train crossing the continent passed through Ogden's Union Station, earning the city the nickname \"Junction City.\"",
           "source": "Union Station Museums, Ogden",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "datePrecision": "year",
+          "tags": [
+            "railroads",
+            "economy"
+          ]
         },
         {
           "id": "event-seed-ogden-trapper",
@@ -396,7 +499,12 @@
           "date": "1825-05-01",
           "description": "Hudson's Bay Company fur brigade leader Peter Skene Ogden leads an expedition trapping beaver along the Weber River in the Ogden Valley region. American free trappers confronted the British party, part of the ongoing competition for the lucrative fur trade. The city of Ogden was later named for him.",
           "source": "Utah Historical Quarterly",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "datePrecision": "month",
+          "tags": [
+            "fur trade",
+            "exploration"
+          ]
         }
       ]
     },
@@ -414,15 +522,24 @@
           "date": "1849-04-01",
           "description": "Mormon settlers establish Fort Utah on the Provo River, one of the earliest settlements outside Salt Lake City. Conflict with the Timpanogos Ute people quickly followed, culminating in the Battle at Fort Utah in early 1850, which resulted in the displacement of the Ute from Utah Valley.",
           "source": "Utah Division of State History",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "datePrecision": "season",
+          "dateText": "Spring 1849",
+          "tags": [
+            "settlement",
+            "military"
+          ]
         },
         {
           "id": "event-seed-byu-founded",
           "title": "Brigham Young Academy Founded",
           "date": "1875-10-16",
-          "description": "Brigham Young establishes Brigham Young Academy in Provo, which would eventually become Brigham Young University \u2014 one of the largest private universities in the United States. The school's founding reflected the LDS Church's emphasis on education in the developing Utah Territory.",
+          "description": "Brigham Young establishes Brigham Young Academy in Provo, which would eventually become Brigham Young University — one of the largest private universities in the United States. The school's founding reflected the LDS Church's emphasis on education in the developing Utah Territory.",
           "source": "Brigham Young University Archives",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "education"
+          ]
         }
       ]
     },
@@ -438,9 +555,13 @@
           "id": "event-seed-silver-reef",
           "title": "Silver Discovered in Sandstone at Silver Reef",
           "date": "1866-01-01",
-          "description": "Silver is discovered in sandstone formations near present-day Silver Reef \u2014 a geological anomaly, since silver in sandstone was thought impossible. By the late 1870s, Silver Reef was a booming mining town of 1,500 people, one of the few non-Mormon settlements in southern Utah. The town declined rapidly after silver prices crashed in the 1880s.",
+          "description": "Silver is discovered in sandstone formations near present-day Silver Reef — a geological anomaly, since silver in sandstone was thought impossible. By the late 1870s, Silver Reef was a booming mining town of 1,500 people, one of the few non-Mormon settlements in southern Utah. The town declined rapidly after silver prices crashed in the 1880s.",
           "source": "Silver Reef Museum, Leeds, Utah",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "datePrecision": "year",
+          "tags": [
+            "mining"
+          ]
         }
       ]
     },
@@ -458,7 +579,12 @@
           "date": "1935-08-01",
           "description": "Utah native Ab Jenkins sets a 24-hour endurance speed record on the Bonneville Salt Flats, averaging over 135 mph. The vast, perfectly flat salt beds of ancient Lake Bonneville had been used for racing since 1914 and would become the world's premier land speed record venue.",
           "source": "Utah Division of State History",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "datePrecision": "month",
+          "tags": [
+            "sports",
+            "technology"
+          ]
         }
       ]
     },
@@ -476,7 +602,11 @@
           "date": "1869-05-24",
           "description": "Civil War veteran and geologist John Wesley Powell departs Green River Station, Wyoming Territory, with nine men and four wooden boats on a three-month expedition down the Green and Colorado Rivers through the Grand Canyon. The expedition passed through present-day Green River, Utah, and became one of the great exploration feats of the American West.",
           "source": "U.S. Geological Survey / Smithsonian Institution",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "exploration",
+            "science"
+          ]
         }
       ]
     },
@@ -494,7 +624,12 @@
           "date": "1942-03-01",
           "description": "The U.S. Army establishes Dugway Proving Ground in the western Utah desert to test chemical and biological weapons during World War II. The remote 800,000-acre facility also tested incendiary bombs. A 1968 nerve agent test at Dugway killed thousands of sheep in nearby Skull Valley, triggering a national outcry and contributing to Nixon's 1969 ban on biological weapons.",
           "source": "U.S. Army Dugway Proving Ground",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "datePrecision": "year",
+          "tags": [
+            "military",
+            "world war ii"
+          ]
         }
       ]
     },
@@ -512,7 +647,11 @@
           "date": "1851-11-11",
           "description": "Brigham Young sends a company of 35 men to establish an iron works near Cedar City, aiming to make Utah self-sufficient in iron production. Though the Iron Mission struggled with technical challenges, it established Cedar City as a permanent settlement and demonstrated the ambition of early Mormon colonization.",
           "source": "Iron Mission State Park Museum, Cedar City",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "settlement",
+            "industry"
+          ]
         }
       ]
     },
@@ -530,7 +669,11 @@
           "date": "1869-03-25",
           "description": "The town of Corinne is founded along the Central Pacific Railroad as a deliberately non-Mormon commercial center, nicknamed \"The Gentile Capital of Utah.\" Corinne briefly boomed as a freight hub and was home to Utah's first Gentile (non-LDS) newspaper, but declined after the railroad junction moved to Ogden.",
           "source": "Utah Historical Quarterly",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "railroads",
+            "settlement"
+          ]
         }
       ]
     },
@@ -548,7 +691,11 @@
           "date": "1952-07-06",
           "description": "Geologist Charlie Steen discovers a massive uranium deposit at his Mi Vida mine southeast of Moab, triggering a uranium boom across the Colorado Plateau. Moab transformed overnight from a quiet ranching town into a boomtown of prospectors and miners, driven by Cold War demand for nuclear weapons material.",
           "source": "Moab Museum",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "mining",
+            "economy"
+          ]
         }
       ]
     },
@@ -566,7 +713,12 @@
           "date": "1944-09-01",
           "description": "The 509th Composite Group, commanded by Colonel Paul Tibbets, begins secret training at Wendover Army Airfield in preparation for the atomic bombing missions over Japan. The remote Utah desert location was chosen for its isolation. The Enola Gay crew practiced long-range overwater flights and precision bombing at Wendover before deploying to Tinian Island in 1945.",
           "source": "Historic Wendover Airfield Museum",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "datePrecision": "month",
+          "tags": [
+            "military",
+            "world war ii"
+          ]
         }
       ]
     },
@@ -584,7 +736,12 @@
           "date": "1861-11-01",
           "description": "Brigham Young calls 309 families to settle St. George and grow cotton in Utah's \"Dixie\" region, aiming to produce cotton for the territory as the Civil War disrupted Southern supply. The harsh desert conditions made cotton farming difficult, but the settlement became the major population center of southern Utah.",
           "source": "St. George Historical Society",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "datePrecision": "year",
+          "tags": [
+            "settlement",
+            "agriculture"
+          ]
         },
         {
           "id": "event-seed-st-george-temple",
@@ -592,7 +749,11 @@
           "date": "1877-04-06",
           "description": "The St. George Temple is dedicated as the first LDS temple completed in Utah and the first operational temple since the Nauvoo Temple. Brigham Young personally oversaw much of its construction; he died just months after its dedication.",
           "source": "Church History Library, LDS Church",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "religion",
+            "architecture"
+          ]
         }
       ]
     },
@@ -610,7 +771,12 @@
           "date": "1826-07-01",
           "description": "Mountain men gather in Cache Valley for the annual fur trade rendezvous, one of several held in the region during the 1820s. Trappers including Jim Bridger, Jedediah Smith, and others from the Rocky Mountain Fur Company traded beaver pelts, resupplied, and exchanged information about the geography of the West.",
           "source": "Museum of the Mountain Man / Utah Historical Quarterly",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "datePrecision": "season",
+          "dateText": "Summer 1826",
+          "tags": [
+            "fur trade"
+          ]
         }
       ]
     },
@@ -626,9 +792,12 @@
           "id": "event-seed-thistle-flood",
           "title": "Thistle Landslide and Flood Destroy Town",
           "date": "1983-04-14",
-          "description": "A massive landslide triggered by heavy snowmelt dams Spanish Fork Canyon, creating a lake that submerges the town of Thistle. The disaster \u2014 the costliest landslide in U.S. history at the time ($200 million) \u2014 destroyed the Denver & Rio Grande Western Railroad mainline and U.S. Route 6, cutting a major east-west transportation corridor for months.",
+          "description": "A massive landslide triggered by heavy snowmelt dams Spanish Fork Canyon, creating a lake that submerges the town of Thistle. The disaster — the costliest landslide in U.S. history at the time ($200 million) — destroyed the Denver & Rio Grande Western Railroad mainline and U.S. Route 6, cutting a major east-west transportation corridor for months.",
           "source": "Utah Geological Survey",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "disaster"
+          ]
         }
       ]
     },
@@ -646,7 +815,12 @@
           "date": "1890-01-01",
           "description": "The Denver & Rio Grande Western Railroad opens coal mines in Carbon County, attracting waves of immigrants from Greece, Italy, Japan, China, and Eastern Europe to work the mines. Helper became one of the most ethnically diverse towns in Utah, a stark contrast to the predominantly LDS settlements elsewhere in the state.",
           "source": "Western Mining & Railroad Museum, Helper",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "datePrecision": "decade",
+          "tags": [
+            "mining",
+            "immigration"
+          ]
         },
         {
           "id": "event-seed-castle-gate-mine",
@@ -654,7 +828,11 @@
           "date": "1924-03-08",
           "description": "An explosion at the Castle Gate No. 2 coal mine near Helper kills 172 miners, making it one of the worst mining disasters in American history. Most victims were immigrant workers. The disaster highlighted the dangerous conditions in Utah's coal mines and galvanized labor organizing efforts.",
           "source": "Utah Division of State History",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "mining",
+            "disaster"
+          ]
         }
       ]
     },
@@ -670,9 +848,13 @@
           "id": "event-seed-rainbow-bridge",
           "title": "Rainbow Bridge Discovered by Non-Native Explorers",
           "date": "1909-08-14",
-          "description": "A party led by Byron Cummings and W.B. Douglass, guided by Nasja Begay (Paiute) and Jim Mike (Ute), reaches Rainbow Bridge \u2014 the world's largest known natural bridge at 290 feet high. Sacred to the Navajo as Nonnezoshe (\"rainbow turned to stone\"), the site was designated a national monument by President Taft in 1910.",
+          "description": "A party led by Byron Cummings and W.B. Douglass, guided by Nasja Begay (Paiute) and Jim Mike (Ute), reaches Rainbow Bridge — the world's largest known natural bridge at 290 feet high. Sacred to the Navajo as Nonnezoshe (\"rainbow turned to stone\"), the site was designated a national monument by President Taft in 1910.",
           "source": "National Park Service - Rainbow Bridge",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "exploration",
+            "parks"
+          ]
         }
       ]
     },
@@ -690,7 +872,943 @@
           "date": "1865-04-09",
           "description": "Conflict between Mormon settlers and Ute, Paiute, and Navajo warriors begins in Sanpete County, triggered by disputes over land and cattle. The Black Hawk War, led by Ute war chief Antonga Black Hawk, lasted until 1872 and was the longest and most destructive conflict between settlers and Native Americans in Utah history, with over 70 settlers killed and many settlements temporarily abandoned.",
           "source": "Utah Division of State History",
-          "sourceId": "utah-historical"
+          "sourceId": "utah-historical",
+          "tags": [
+            "indigenous",
+            "conflict"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pompeii-wh",
+      "name": "Pompeii, Italy",
+      "coordinates": [
+        14.4848,
+        40.7489
+      ],
+      "events": [
+        {
+          "id": "event-wh-pompeii",
+          "title": "Mount Vesuvius Buries Pompeii",
+          "date": "0079-10-24",
+          "description": "An eruption of Mount Vesuvius buries the Roman towns of Pompeii and Herculaneum under ash and pumice. The preserved ruins became one of the richest sources on everyday Roman life.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "ancient rome",
+            "disaster",
+            "archaeology"
+          ],
+          "datePrecision": "year"
+        }
+      ]
+    },
+    {
+      "id": "istanbul-wh",
+      "name": "Istanbul (Constantinople), Turkey",
+      "coordinates": [
+        28.98,
+        41.0086
+      ],
+      "events": [
+        {
+          "id": "event-wh-hagia-sophia",
+          "title": "Hagia Sophia Dedicated",
+          "date": "0537-12-27",
+          "description": "Emperor Justinian I dedicates the Hagia Sophia in Constantinople. Its vast dome made it the largest church in the world for nearly a thousand years.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "byzantine empire",
+            "architecture",
+            "religion"
+          ]
+        },
+        {
+          "id": "event-wh-fall-constantinople",
+          "title": "Fall of Constantinople",
+          "date": "1453-05-29",
+          "description": "Ottoman forces under Mehmed II capture Constantinople, ending the Byzantine Empire. The city became the Ottoman capital, and the Hagia Sophia was converted into a mosque.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "ottoman empire",
+            "conflict"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rome-wh",
+      "name": "St. Peter's Basilica, Rome",
+      "coordinates": [
+        12.4534,
+        41.9022
+      ],
+      "events": [
+        {
+          "id": "event-wh-charlemagne",
+          "title": "Charlemagne Crowned Emperor",
+          "date": "0800-12-25",
+          "description": "Pope Leo III crowns the Frankish king Charlemagne emperor of the Romans on Christmas Day. The coronation laid the groundwork for the later Holy Roman Empire.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "medieval europe",
+            "politics",
+            "religion"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hastings-wh",
+      "name": "Battle, East Sussex, England",
+      "coordinates": [
+        0.4877,
+        50.912
+      ],
+      "events": [
+        {
+          "id": "event-wh-hastings",
+          "title": "Battle of Hastings",
+          "date": "1066-10-14",
+          "description": "William, Duke of Normandy, defeats King Harold II of England. The Norman Conquest reshaped England's language, law and ruling class.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "medieval europe",
+            "conflict"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "runnymede-wh",
+      "name": "Runnymede, England",
+      "coordinates": [
+        -0.565,
+        51.444
+      ],
+      "events": [
+        {
+          "id": "event-wh-magna-carta",
+          "title": "Magna Carta Sealed",
+          "date": "1215-06-15",
+          "description": "King John agrees to Magna Carta at Runnymede under pressure from rebel barons. It became a lasting symbol of the principle that rulers are bound by law.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "medieval europe",
+            "law",
+            "politics"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "angkor-wh",
+      "name": "Angkor, Cambodia",
+      "coordinates": [
+        103.867,
+        13.4125
+      ],
+      "events": [
+        {
+          "id": "event-wh-angkor-wat",
+          "title": "Angkor Wat Built",
+          "date": "1150-01-01",
+          "description": "Under King Suryavarman II, the Khmer Empire builds Angkor Wat as a temple to Vishnu. It remains the largest religious monument in the world.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "khmer empire",
+            "architecture",
+            "religion"
+          ],
+          "datePrecision": "circa"
+        }
+      ]
+    },
+    {
+      "id": "great-zimbabwe-wh",
+      "name": "Great Zimbabwe, Zimbabwe",
+      "coordinates": [
+        30.933,
+        -20.267
+      ],
+      "events": [
+        {
+          "id": "event-wh-great-zimbabwe",
+          "title": "Great Zimbabwe at Its Height",
+          "date": "1350-01-01",
+          "description": "The stone city of Great Zimbabwe flourishes as the center of a trading state linked to the Indian Ocean gold trade. Its dry-stone walls are the largest ancient structures south of the Sahara.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "africa",
+            "architecture",
+            "trade"
+          ],
+          "datePrecision": "circa"
+        }
+      ]
+    },
+    {
+      "id": "timbuktu-wh",
+      "name": "Timbuktu, Mali",
+      "coordinates": [
+        -3.01,
+        16.775
+      ],
+      "events": [
+        {
+          "id": "event-wh-djinguereber",
+          "title": "Djinguereber Mosque Built",
+          "date": "1327-01-01",
+          "description": "Mansa Musa of the Mali Empire commissions the Djinguereber Mosque after his famous pilgrimage to Mecca. Timbuktu grew into a major center of trade and Islamic scholarship.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "mali empire",
+            "religion",
+            "architecture"
+          ],
+          "datePrecision": "circa"
+        }
+      ]
+    },
+    {
+      "id": "mainz-wh",
+      "name": "Mainz, Germany",
+      "coordinates": [
+        8.2711,
+        49.9929
+      ],
+      "events": [
+        {
+          "id": "event-wh-gutenberg",
+          "title": "Gutenberg Bible Printed",
+          "date": "1455-01-01",
+          "description": "Johannes Gutenberg completes the first major book printed with movable metal type in Europe. Printing spread across the continent within decades and transformed how ideas travelled.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "technology",
+            "printing",
+            "religion"
+          ],
+          "datePrecision": "circa"
+        }
+      ]
+    },
+    {
+      "id": "machu-picchu-wh",
+      "name": "Machu Picchu, Peru",
+      "coordinates": [
+        -72.545,
+        -13.1631
+      ],
+      "events": [
+        {
+          "id": "event-wh-machu-picchu",
+          "title": "Machu Picchu Built",
+          "date": "1450-01-01",
+          "description": "The Inca build Machu Picchu as a royal estate high in the Andes. Spanish conquerors never found it, and it was brought to world attention in 1911.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "inca empire",
+            "architecture"
+          ],
+          "datePrecision": "circa"
+        }
+      ]
+    },
+    {
+      "id": "san-salvador-wh",
+      "name": "San Salvador Island, Bahamas",
+      "coordinates": [
+        -74.48,
+        24.06
+      ],
+      "events": [
+        {
+          "id": "event-wh-columbus",
+          "title": "Columbus Reaches the Americas",
+          "date": "1492-10-12",
+          "description": "Christopher Columbus's expedition, sailing for Spain, lands in the Bahamas. The voyage began lasting contact between Europe and the Americas, with devastating results for Indigenous peoples.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "exploration",
+            "colonialism"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wittenberg-wh",
+      "name": "Wittenberg, Germany",
+      "coordinates": [
+        12.6484,
+        51.8664
+      ],
+      "events": [
+        {
+          "id": "event-wh-ninety-five-theses",
+          "title": "Luther's Ninety-five Theses",
+          "date": "1517-10-31",
+          "description": "Martin Luther circulates his Ninety-five Theses criticizing the sale of indulgences. The dispute grew into the Protestant Reformation.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "religion",
+            "reformation"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tenochtitlan-wh",
+      "name": "Mexico City (Tenochtitlan), Mexico",
+      "coordinates": [
+        -99.1332,
+        19.4326
+      ],
+      "events": [
+        {
+          "id": "event-wh-tenochtitlan",
+          "title": "Fall of Tenochtitlan",
+          "date": "1521-08-13",
+          "description": "Spanish forces under Hernán Cortés and their Indigenous allies capture the Aztec capital after a long siege. Mexico City was built on its ruins.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "aztec empire",
+            "colonialism",
+            "conflict"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jamestown-wh",
+      "name": "Jamestown, Virginia",
+      "coordinates": [
+        -76.7802,
+        37.2096
+      ],
+      "events": [
+        {
+          "id": "event-wh-jamestown",
+          "title": "Jamestown Founded",
+          "date": "1607-05-14",
+          "description": "English colonists land at Jamestown, which became the first permanent English settlement in North America.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "colonialism",
+            "settlement"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "agra-wh",
+      "name": "Agra, India",
+      "coordinates": [
+        78.0421,
+        27.1751
+      ],
+      "events": [
+        {
+          "id": "event-wh-taj-mahal",
+          "title": "Construction of the Taj Mahal Begins",
+          "date": "1632-01-01",
+          "description": "Mughal emperor Shah Jahan begins building the Taj Mahal as a tomb for his wife Mumtaz Mahal. The complex took more than 20 years to finish.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "mughal empire",
+            "architecture"
+          ],
+          "datePrecision": "year"
+        }
+      ]
+    },
+    {
+      "id": "london-wh",
+      "name": "Pudding Lane, London",
+      "coordinates": [
+        -0.086,
+        51.5101
+      ],
+      "events": [
+        {
+          "id": "event-wh-great-fire",
+          "title": "Great Fire of London",
+          "date": "1666-09-02",
+          "description": "A fire breaks out in a bakery on Pudding Lane and burns for four days, destroying much of the medieval City of London. The rebuilding gave London St Paul's Cathedral and stricter building rules.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "disaster",
+            "cities"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lisbon-wh",
+      "name": "Lisbon, Portugal",
+      "coordinates": [
+        -9.1393,
+        38.7223
+      ],
+      "events": [
+        {
+          "id": "event-wh-lisbon-earthquake",
+          "title": "Lisbon Earthquake",
+          "date": "1755-11-01",
+          "description": "A massive earthquake, followed by a tsunami and fires, destroys most of Lisbon. The disaster shook European thinking about providence and helped start the science of seismology.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "disaster",
+            "science"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "philadelphia-wh",
+      "name": "Independence Hall, Philadelphia",
+      "coordinates": [
+        -75.15,
+        39.9489
+      ],
+      "events": [
+        {
+          "id": "event-wh-declaration",
+          "title": "Declaration of Independence Adopted",
+          "date": "1776-07-04",
+          "description": "The Second Continental Congress adopts the Declaration of Independence, announcing the thirteen American colonies' break from Britain.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "american revolution",
+            "politics"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "paris-wh",
+      "name": "Bastille, Paris",
+      "coordinates": [
+        2.369,
+        48.8532
+      ],
+      "events": [
+        {
+          "id": "event-wh-bastille",
+          "title": "Storming of the Bastille",
+          "date": "1789-07-14",
+          "description": "Crowds in Paris seize the Bastille fortress and prison. The day became the symbol of the French Revolution and is France's national holiday.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "french revolution",
+            "politics"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "waterloo-wh",
+      "name": "Waterloo, Belgium",
+      "coordinates": [
+        4.4122,
+        50.68
+      ],
+      "events": [
+        {
+          "id": "event-wh-waterloo",
+          "title": "Battle of Waterloo",
+          "date": "1815-06-18",
+          "description": "British, allied and Prussian armies defeat Napoleon, ending his rule and more than two decades of war in Europe.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "napoleonic wars",
+            "conflict"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ipiranga-wh",
+      "name": "Ipiranga, São Paulo, Brazil",
+      "coordinates": [
+        -46.6094,
+        -23.5855
+      ],
+      "events": [
+        {
+          "id": "event-wh-brazil-independence",
+          "title": "Brazil Declares Independence",
+          "date": "1822-09-07",
+          "description": "Prince Pedro declares Brazil independent from Portugal on the banks of the Ipiranga stream. He became Brazil's first emperor.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "independence",
+            "politics"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "galapagos-wh",
+      "name": "San Cristóbal Island, Galápagos",
+      "coordinates": [
+        -89.6,
+        -0.9
+      ],
+      "events": [
+        {
+          "id": "event-wh-darwin",
+          "title": "Darwin Reaches the Galápagos",
+          "date": "1835-09-15",
+          "description": "HMS Beagle arrives in the Galápagos Islands with the young naturalist Charles Darwin aboard. What he saw there later shaped his theory of evolution by natural selection.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "science",
+            "exploration"
+          ],
+          "datePrecision": "month"
+        }
+      ]
+    },
+    {
+      "id": "waitangi-wh",
+      "name": "Waitangi, New Zealand",
+      "coordinates": [
+        174.074,
+        -35.269
+      ],
+      "events": [
+        {
+          "id": "event-wh-waitangi",
+          "title": "Treaty of Waitangi Signed",
+          "date": "1840-02-06",
+          "description": "British representatives and Māori chiefs sign the Treaty of Waitangi. It is regarded as New Zealand's founding document, though its two language versions differ in meaning.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "colonialism",
+            "indigenous",
+            "law"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kyoto-wh",
+      "name": "Kyoto, Japan",
+      "coordinates": [
+        135.7681,
+        35.0116
+      ],
+      "events": [
+        {
+          "id": "event-wh-meiji",
+          "title": "Meiji Restoration",
+          "date": "1868-01-03",
+          "description": "Imperial rule is restored in Japan, ending more than 250 years of the Tokugawa shogunate. Japan then industrialized and modernized at remarkable speed.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "japan",
+            "politics"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "port-said-wh",
+      "name": "Port Said, Egypt",
+      "coordinates": [
+        32.3019,
+        31.2653
+      ],
+      "events": [
+        {
+          "id": "event-wh-suez",
+          "title": "Suez Canal Opens",
+          "date": "1869-11-17",
+          "description": "The Suez Canal opens, linking the Mediterranean and Red Seas. Ships between Europe and Asia no longer had to sail around Africa.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "technology",
+            "trade"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "krakatoa-wh",
+      "name": "Krakatoa, Indonesia",
+      "coordinates": [
+        105.423,
+        -6.102
+      ],
+      "events": [
+        {
+          "id": "event-wh-krakatoa",
+          "title": "Krakatoa Erupts",
+          "date": "1883-08-27",
+          "description": "The volcanic island of Krakatoa explodes in one of the deadliest eruptions in history. Its tsunamis killed tens of thousands, and its ash cooled the world's climate.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "disaster",
+            "science"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kitty-hawk-wh",
+      "name": "Kill Devil Hills, North Carolina",
+      "coordinates": [
+        -75.668,
+        36.0144
+      ],
+      "events": [
+        {
+          "id": "event-wh-wright-brothers",
+          "title": "Wright Brothers' First Powered Flight",
+          "date": "1903-12-17",
+          "description": "Orville and Wilbur Wright make the first controlled, sustained flights in a powered airplane. The first flight lasted 12 seconds.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "technology",
+            "aviation"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sarajevo-wh",
+      "name": "Sarajevo, Bosnia and Herzegovina",
+      "coordinates": [
+        18.4285,
+        43.858
+      ],
+      "events": [
+        {
+          "id": "event-wh-franz-ferdinand",
+          "title": "Archduke Franz Ferdinand Assassinated",
+          "date": "1914-06-28",
+          "description": "Gavrilo Princip shoots the heir to the Austro-Hungarian throne and his wife in Sarajevo. The killing set off the crisis that led to World War I.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "world war i",
+            "conflict"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "compiegne-wh",
+      "name": "Compiègne Forest, France",
+      "coordinates": [
+        2.9069,
+        49.4272
+      ],
+      "events": [
+        {
+          "id": "event-wh-armistice",
+          "title": "Armistice Ends the Fighting of World War I",
+          "date": "1918-11-11",
+          "description": "Germany and the Allies sign an armistice in a railway carriage in the Compiègne forest. The guns fell silent at 11 a.m.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "world war i",
+            "peace"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dandi-wh",
+      "name": "Dandi, Gujarat, India",
+      "coordinates": [
+        72.8,
+        21.33
+      ],
+      "events": [
+        {
+          "id": "event-wh-salt-march",
+          "title": "Gandhi Breaks the Salt Law at Dandi",
+          "date": "1930-04-06",
+          "description": "At the end of a 24-day march to the sea, Mohandas Gandhi makes salt from seawater in defiance of British law. The act of civil disobedience drew mass support for Indian independence.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "independence",
+            "civil disobedience"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "omaha-beach-wh",
+      "name": "Omaha Beach, Normandy, France",
+      "coordinates": [
+        -0.867,
+        49.369
+      ],
+      "events": [
+        {
+          "id": "event-wh-d-day",
+          "title": "D-Day Landings in Normandy",
+          "date": "1944-06-06",
+          "description": "Allied forces land on the beaches of Normandy in the largest seaborne invasion in history, opening a western front against Nazi Germany.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "world war ii",
+            "conflict"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hiroshima-wh",
+      "name": "Hiroshima, Japan",
+      "coordinates": [
+        132.4553,
+        34.3853
+      ],
+      "events": [
+        {
+          "id": "event-wh-hiroshima",
+          "title": "Atomic Bombing of Hiroshima",
+          "date": "1945-08-06",
+          "description": "The United States drops an atomic bomb on Hiroshima, the first used in war. Tens of thousands were killed instantly, and many more died later from injuries and radiation.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "world war ii",
+            "nuclear"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delhi-wh",
+      "name": "Red Fort, Delhi, India",
+      "coordinates": [
+        77.241,
+        28.6562
+      ],
+      "events": [
+        {
+          "id": "event-wh-indian-independence",
+          "title": "India Becomes Independent",
+          "date": "1947-08-15",
+          "description": "India gains independence from British rule, and Jawaharlal Nehru raises the national flag. Partition into India and Pakistan displaced millions.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "independence",
+            "politics"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beijing-wh",
+      "name": "Tiananmen, Beijing, China",
+      "coordinates": [
+        116.3975,
+        39.9087
+      ],
+      "events": [
+        {
+          "id": "event-wh-prc",
+          "title": "People's Republic of China Proclaimed",
+          "date": "1949-10-01",
+          "description": "Mao Zedong proclaims the founding of the People's Republic of China from Tiananmen after the Communist victory in the civil war.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "china",
+            "politics"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "accra-wh",
+      "name": "Accra, Ghana",
+      "coordinates": [
+        -0.187,
+        5.6037
+      ],
+      "events": [
+        {
+          "id": "event-wh-ghana",
+          "title": "Ghana Becomes Independent",
+          "date": "1957-03-06",
+          "description": "Ghana, led by Kwame Nkrumah, becomes one of the first sub-Saharan African colonies to win independence, inspiring independence movements across the continent.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "independence",
+            "africa"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "baikonur-wh",
+      "name": "Baikonur Cosmodrome, Kazakhstan",
+      "coordinates": [
+        63.305,
+        45.965
+      ],
+      "events": [
+        {
+          "id": "event-wh-sputnik",
+          "title": "Sputnik 1 Launched",
+          "date": "1957-10-04",
+          "description": "The Soviet Union launches Sputnik 1, the first artificial satellite to orbit Earth. It started the space race.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "space",
+            "cold war"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cape-canaveral-wh",
+      "name": "Kennedy Space Center, Florida",
+      "coordinates": [
+        -80.6041,
+        28.6084
+      ],
+      "events": [
+        {
+          "id": "event-wh-apollo-11",
+          "title": "Apollo 11 Launches for the Moon",
+          "date": "1969-07-16",
+          "description": "Apollo 11 lifts off from Kennedy Space Center. Four days later Neil Armstrong and Buzz Aldrin became the first people to walk on the Moon.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "space",
+            "cold war"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sydney-wh",
+      "name": "Sydney Opera House, Australia",
+      "coordinates": [
+        151.2153,
+        -33.8568
+      ],
+      "events": [
+        {
+          "id": "event-wh-opera-house",
+          "title": "Sydney Opera House Opens",
+          "date": "1973-10-20",
+          "description": "Queen Elizabeth II opens the Sydney Opera House, designed by Danish architect Jørn Utzon. It became a symbol of modern Australia.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "architecture",
+            "arts"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chernobyl-wh",
+      "name": "Chernobyl, Ukraine",
+      "coordinates": [
+        30.0997,
+        51.389
+      ],
+      "events": [
+        {
+          "id": "event-wh-chernobyl",
+          "title": "Chernobyl Nuclear Disaster",
+          "date": "1986-04-26",
+          "description": "A reactor explodes at the Chernobyl nuclear power plant in Soviet Ukraine, spreading radioactive fallout across Europe. Nearby towns were evacuated for good.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "disaster",
+            "nuclear"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "berlin-wh",
+      "name": "Brandenburg Gate, Berlin",
+      "coordinates": [
+        13.3777,
+        52.5163
+      ],
+      "events": [
+        {
+          "id": "event-wh-berlin-wall",
+          "title": "Fall of the Berlin Wall",
+          "date": "1989-11-09",
+          "description": "East Germany opens its border crossings, and Berliners begin tearing down the Wall that had divided the city since 1961. Germany reunified less than a year later.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "cold war",
+            "politics"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cape-town-wh",
+      "name": "Cape Town, South Africa",
+      "coordinates": [
+        18.4232,
+        -33.9258
+      ],
+      "events": [
+        {
+          "id": "event-wh-mandela",
+          "title": "Nelson Mandela Released",
+          "date": "1990-02-11",
+          "description": "Nelson Mandela walks free after 27 years in prison and speaks to crowds in Cape Town. Four years later he was elected South Africa's first Black president.",
+          "source": "Encyclopaedia Britannica",
+          "sourceId": "world-highlights",
+          "tags": [
+            "apartheid",
+            "civil rights"
+          ]
         }
       ]
     }
@@ -703,6 +1821,13 @@
       "homepageUrl": "https://historytogo.utah.gov/",
       "attribution": "Utah Historical Events (curated)",
       "color": "#3b82f6"
+    },
+    {
+      "id": "world-highlights",
+      "name": "World History Highlights",
+      "description": "A sampler of well-known events from around the world and across two thousand years, so the map has something to explore wherever you look.",
+      "attribution": "World History Highlights (curated)",
+      "color": "#e11d48"
     }
   ]
 }

@@ -23,6 +23,7 @@ import { Circle as CircleStyle, Fill, Stroke, Style } from "ol/style";
 import "ol/ol.css";
 import type { HistoricalLocation } from "../../map/types";
 import { formatDate } from "../../map/utils/date-utils";
+import { setFeatureCursor } from "../../map/utils/map-cursor";
 
 export function YearMap({
   locations,
@@ -80,7 +81,11 @@ export function YearMap({
       });
       return found;
     };
-    const onMove = (evt: { pixel: number[] }) => setHovered(pick(evt.pixel));
+    const onMove = (evt: { pixel: number[]; dragging: boolean }) => {
+      const loc = pick(evt.pixel);
+      setFeatureCursor(map, !evt.dragging && loc !== null);
+      setHovered(loc);
+    };
     const onClick = (evt: { pixel: number[] }) => setHovered(pick(evt.pixel));
     map.on("pointermove", onMove);
     map.on("click", onClick);

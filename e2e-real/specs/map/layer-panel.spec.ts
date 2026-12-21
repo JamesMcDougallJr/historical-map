@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../../fixtures/test";
 import { deleteEventGroup, upsertEventGroup } from "../../../lib/postgres-storage";
 import { waitForRealMapReady } from "../../fixtures/map-ready";
 
