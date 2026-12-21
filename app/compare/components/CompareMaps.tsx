@@ -29,6 +29,7 @@ import { Circle as CircleStyle, Fill, Stroke, Style } from "ol/style";
 import "ol/ol.css";
 import type { HistoricalLocation } from "../../map/types";
 import { formatDate } from "../../map/utils/date-utils";
+import { setFeatureCursor } from "../../map/utils/map-cursor";
 import type { Viewport } from "../../../lib/compare";
 
 export interface ComparePaneData {
@@ -70,16 +71,17 @@ function buildPane(
     view,
   });
   const byId = new Map(locations.map((l) => [l.id, l]));
-  const pick = (pixel: number[]) => {
+  const pick = (pixel: number[], dragging = false) => {
     let found: HistoricalLocation | null = null;
     map.forEachFeatureAtPixel(pixel, (feature) => {
       const loc = byId.get(String(feature.get("locationId")));
       if (loc) found = loc;
       return true;
     });
+    setFeatureCursor(map, !dragging && found !== null);
     onHover(found);
   };
-  map.on("pointermove", (evt) => pick(evt.pixel));
+  map.on("pointermove", (evt) => pick(evt.pixel, evt.dragging));
   map.on("click", (evt) => pick(evt.pixel));
   return { map, source };
 }
