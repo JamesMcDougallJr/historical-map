@@ -20,7 +20,8 @@ interface EventCardProps {
 function sourceHref(event: HistoricalEvent): string | null {
   if (!event.documentId) return null;
   const page = event.anchor?.match(/^p\.(\d+)$/)?.[1];
-  const base = `/api/documents/${event.documentId}/source`;
+  // Encode the id so a "/", "?" or "#" in it can't point the link elsewhere.
+  const base = `/api/documents/${encodeURIComponent(event.documentId)}/source`;
   return page ? `${base}#page=${page}` : base;
 }
 

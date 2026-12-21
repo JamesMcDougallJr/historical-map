@@ -161,6 +161,24 @@ export interface ExtractedEvent extends ParsedEvent {
    * the event row, and the deep link parses the page number back out of it.
    */
   anchor: string | null;
+
+  /**
+   * Identifiers the source gives for **the event itself**, e.g.
+   * `{ scheme: "wikidata", value: "Q193518" }`. Structured sources set them;
+   * LLM extraction from prose never does (a model guessing a Wikidata id is the
+   * coordinate-guessing problem again). Publishing matches on them first: two
+   * records sharing one are the same event, and two different ids in one scheme
+   * are two events (`@app/dedup`). Never a place's or a person's id.
+   */
+  externalIds?: ExternalId[];
+}
+
+/** An identifier a source gives for an event, e.g. its Wikidata item. */
+export interface ExternalId {
+  /** Lowercase scheme name, e.g. `wikidata`, `hmdb`, `nrhp`. */
+  scheme: string;
+  /** The id within that scheme, e.g. `Q193518`. */
+  value: string;
 }
 
 /**

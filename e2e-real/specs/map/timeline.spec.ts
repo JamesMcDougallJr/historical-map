@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../../fixtures/test";
 import { waitForRealMapReady } from "../../fixtures/map-ready";
 
 // Timeline filtering for an MVT event layer re-requests Martin tiles with
