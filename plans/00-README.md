@@ -546,6 +546,7 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     launch; not a pilot blocker.
 
 63. [72-change-notifications-webhooks.md](./72-change-notifications-webhooks.md) -
+    **deferred (2026-12-21, plan 81 step 6): PR #29 closed, branch plan-72-change-notifications-webhooks kept.**
     change notifications: webhooks for API consumers
     (2026-12-05): five plan 37 event types, small payloads
     that point at the plan 59 API instead of a second copy

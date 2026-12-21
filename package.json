@@ -36,6 +36,7 @@
     "offline:verify": "tsx scripts/verify-offline.ts",
     "calendars:verify": "tsx scripts/verify-calendars.ts",
     "version-history:verify": "tsx scripts/verify-version-history.ts",
+    "citable-queries:verify": "tsx scripts/verify-citable-queries.ts",
     "print:verify": "tsx scripts/verify-print.ts"
   },
   "dependencies": {
