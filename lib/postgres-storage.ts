@@ -921,7 +921,11 @@ export async function getEventVersion(
   ref: string,
 ): Promise<EventVersion | null> {
   await ensureSchema();
-  const asNumber = /^\d+$/.test(ref) ? Number(ref) : null;
+  // version_number is an int column: a longer digit string such as
+  // "99999999999" made Postgres throw "out of range for type integer",
+  // which surfaced as a 500 on the public history diff route.
+  const asNumber =
+    /^\d{1,10}$/.test(ref) && Number(ref) <= 2_147_483_647 ? Number(ref) : null;
   const rows = await sql()<EventVersionRow[]>`
     SELECT * FROM event_versions
     WHERE event_id = ${eventId}
