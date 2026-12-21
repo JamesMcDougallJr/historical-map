@@ -62,7 +62,8 @@ export function MapPopup({
   }, [sortedEvents]);
 
   const years = useMemo(() => {
-    return Array.from(eventsByYear.keys()).sort();
+    // Numeric order: a plain string sort put "-0044" (45 BCE) before "-0490".
+    return Array.from(eventsByYear.keys()).sort((a, b) => Number(a) - Number(b));
   }, [eventsByYear]);
 
   // The selection applies only to the location it was made on; any other

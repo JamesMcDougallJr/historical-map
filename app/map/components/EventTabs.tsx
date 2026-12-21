@@ -1,5 +1,7 @@
 'use client';
 
+import { formatYear } from '../../../lib/years';
+
 interface EventTabsProps {
   years: string[];
   activeYear: string;
@@ -21,7 +23,7 @@ export function EventTabs({ years, activeYear, onYearChange }: EventTabsProps) {
               : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800'
           }`}
         >
-          {year}
+          {/^[+-]?\d+$/.test(year) ? formatYear(Number(year)) : year}
         </button>
       ))}
     </div>
