@@ -106,6 +106,7 @@ export function NearMe({
       });
       const data = (await res.json()) as NearResponse & {
         error?: string;
+        message?: string;
         candidates?: PlaceCandidate[];
         suggestions?: PlaceCandidate[];
       };
@@ -124,6 +125,14 @@ export function NearMe({
           data.suggestions && data.suggestions.length > 0
             ? "That place is not on the map yet. Did you mean one of these?"
             : "That place is not on the map yet. Try a town the map already covers.",
+        );
+        return;
+      }
+      if (res.status === 429) {
+        setStatus("error");
+        setMessage(
+          data.message ??
+            "Too many searches. Please wait a minute and try again.",
         );
         return;
       }
