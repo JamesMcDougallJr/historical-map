@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "../../fixtures/test";
 import { dragReorderOverlay } from "../../fixtures/dnd";
 import { FX_SOURCES } from "../../fixtures/seed-data";
 import { waitForRealMapReady } from "../../fixtures/map-ready";
@@ -40,7 +41,10 @@ test.describe("layer control (real backend)", () => {
   test("add and remove a custom overlay", async ({ page }) => {
     await page.getByRole("button", { name: "Add" }).click();
     await page.getByPlaceholder("e.g., 1890 Railroad Map").fill("Fixture Overlay");
-    await page.getByRole("combobox").selectOption("custom");
+    // The search box is a combobox too, so name this one.
+    await page
+      .getByRole("combobox", { name: "Source Type" })
+      .selectOption("custom");
     await page
       .getByPlaceholder("https://tiles.example.com/{z}/{x}/{y}.png")
       .fill("https://tiles.example.com/{z}/{x}/{y}.png");

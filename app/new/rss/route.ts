@@ -10,12 +10,19 @@
 // reader data.
 
 import { createHash } from "node:crypto";
+import type { NextRequest } from "next/server";
+import { requestHasFullAccess } from "../../../lib/auth/access";
+import { isAuthConfigured } from "../../../lib/auth/config";
 import { getWhatsNewData } from "../../../lib/whats-new-server";
 import { buildAtomFeed } from "../../../lib/whats-new";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request): Promise<Response> {
+export async function GET(request: NextRequest): Promise<Response> {
+  // A signed-in reader's feed comes from the full database, a visitor's from
+  // the public preview. Only the preview may sit in a shared cache, or the
+  // CDN would hand database entries to everyone.
+  const fullAccess = isAuthConfigured() && (await requestHasFullAccess(request));
   const { page, sources, base, nowMs } = await getWhatsNewData({ page: 0 });
   const updatedMs = page.entries[0]?.publishedMs ?? nowMs;
   const body = buildAtomFeed({
@@ -27,8 +34,9 @@ export async function GET(request: Request): Promise<Response> {
   const etag = `"${createHash("sha256").update(body).digest("hex")}"`;
   const headers = {
     "Content-Type": "application/atom+xml; charset=utf-8",
-    "Cache-Control":
-      "public, max-age=300, s-maxage=900, stale-while-revalidate=3600",
+    "Cache-Control": fullAccess
+      ? "private, no-store"
+      : "public, max-age=300, s-maxage=900, stale-while-revalidate=3600",
     ETag: etag,
   };
   if (request.headers.get("if-none-match") === etag) {
