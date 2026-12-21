@@ -651,6 +651,22 @@ export function MapView({
     // camera position from the map being replaced means a data refresh
     // doesn't yank the user back to the default view mid-session; only a
     // genuine first mount falls back to the persisted default.
+    // Layers that handlers and later effects add to the map: historical
+    // overlays, the home marker and a selected group's connecting lines.
+    // Rebuilding for new data (toggling an event layer, the 5 s refresh)
+    // used to drop them, so overlays vanished while their toggles still
+    // read on. Carry them onto the new map, overlays below the pins as
+    // they were inserted, the rest on top.
+    const previousLayers = mapRef.current?.getLayers().getArray() ?? [];
+    const overlayLayerSet = new Set(overlayLayersRef.current.values());
+    const carriedBelowPins = previousLayers.filter((l) =>
+      overlayLayerSet.has(l),
+    );
+    const carriedAbovePins = previousLayers.filter(
+      (l) => l === homeVectorLayer || l === groupConnectiveLayerRef.current,
+    );
+    mapRef.current?.getLayers().clear();
+
     const previousView = mapRef.current?.getView();
     const previousCenter = previousView?.getCenter();
     const previousZoom = previousView?.getZoom();
@@ -667,7 +683,9 @@ export function MapView({
         new TileLayer({
           source: new OSM(),
         }),
+        ...carriedBelowPins,
         ...pinLayers,
+        ...carriedAbovePins,
       ],
       overlays: [overlay],
       view: new View(constructorView),
