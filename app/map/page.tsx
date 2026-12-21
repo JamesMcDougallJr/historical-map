@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef, Suspense } from "react";
+import { useEffect, useMemo, useState, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { createMapClient } from "@historical-map/api-client";
 import type { EventGroup, EventLayer, HistoricalLocation } from "./types";
@@ -10,6 +10,16 @@ import { MapView } from "./components/MapView";
 import { SearchAutocomplete } from "./components/SearchAutocomplete";
 import { eventLayersFromSources, getEventLayers } from "./utils/event-layers";
 import { fetchAccess } from "./utils/access";
+// Plan 79 (first-visit onboarding): additive overlay + smart default.
+// Kept as its own block so plan 68's search overlay merges cleanly.
+import { OnboardingOverlay } from "./components/Onboarding";
+import {
+  MAP_VIEW_STORAGE_KEY,
+  deriveSmartDefault,
+  isBareArrival,
+  isFirstVisit,
+  readStore,
+} from "../../lib/onboarding";
 
 // Same-origin: no baseUrl needed. `MAP_API_KEY`-gated routes treat a missing
 // key as "allow", so an unset NEXT_PUBLIC_MAP_API_KEY is correct locally.
@@ -150,6 +160,35 @@ function MapContent(): JSX.Element {
     };
   }, []);
 
+  // Plan 79: a bare first visit with no saved default view opens on a
+  // populated landing derived from published data. Eligibility is
+  // captured on first client render, before the overlay records the
+  // first visit; the derived landing itself is passed to the overlay
+  // on every visit so the opt-in tour can end on a real event.
+  const [smartDefaultEligible] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      const store = readStore(window.localStorage);
+      return (
+        isBareArrival(window.location.search) &&
+        !window.localStorage.getItem(MAP_VIEW_STORAGE_KEY) &&
+        // Storage unavailable: still open populated (plan 79 failure
+        // mode); there is no saved view to override either.
+        (store === null || isFirstVisit(store))
+      );
+    } catch {
+      return isBareArrival(window.location.search);
+    }
+  });
+  const smartDefault = useMemo(
+    () =>
+      locations.length
+        ? deriveSmartDefault(locations, new Date().toISOString().slice(0, 10))
+        : null,
+    [locations],
+  );
+  const [eventOpenedTick, setEventOpenedTick] = useState(0);
+
   const handleRefresh = () => {
     setLocations(getLocations());
   };
@@ -157,12 +196,20 @@ function MapContent(): JSX.Element {
   if (!eventLayers) return <div>Loading map...</div>;
 
   return (
-    <div className="relative h-full">
+    <div className="relative h-full w-full">
       <MapView
         locations={locations}
         initialEventLayers={eventLayers}
         eventGroups={eventGroups}
         onRefresh={handleRefresh}
+        initialView={smartDefaultEligible ? smartDefault?.view : null}
+        onEventOpened={() => setEventOpenedTick((tick) => tick + 1)}
+      />
+      <OnboardingOverlay
+        locations={locations}
+        eventGroups={eventGroups}
+        smartDefault={smartDefault}
+        eventOpenedTick={eventOpenedTick}
       />
       {/* Plan 68 search box: overlays the map's top-left; MapView's own
           controls sit top-right, so the two never collide. */}
