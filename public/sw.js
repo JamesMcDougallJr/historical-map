@@ -210,6 +210,11 @@ self.addEventListener("fetch", (event) => {
 
   if (url.origin !== self.location.origin) return; // other cross-origin: network
 
+  // Sign-in, sign-out and the Auth0 callback are left wholly to the
+  // browser: they redirect across origins and set cookies, and a cached
+  // or offline copy of any of them would be wrong.
+  if (url.pathname.startsWith("/auth/")) return;
+
   if (request.mode === "navigate") {
     event.respondWith(
       networkFirst(request, SHELL_CACHE).catch(async () => {

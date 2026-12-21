@@ -146,6 +146,7 @@ check("PMTiles range slicing present", sw.includes(".pmtiles") && sw.includes("2
 check("PMTiles never precached", !/PRECACHE_URLS = \[[^\]]*pmtiles/.test(sw));
 check("update waits for reader", sw.includes("SKIP_WAITING") && !sw.includes("install\", (event) => {\n  self.skipWaiting"));
 check("offline fallback page", sw.includes('cache.match("/offline")'));
+check("sign-in routes bypass the worker", sw.includes('url.pathname.startsWith("/auth/")) return;'));
 check("no bulk tile download loop", !sw.includes("tile.openstreetmap.org/{z}"));
 
 const manifestTs = fs.readFileSync(path.resolve("app/manifest.ts"), "utf-8");
@@ -153,6 +154,14 @@ check("manifest has 192 and 512 icons", manifestTs.includes("192x192") && manife
 check("icons exist on disk",
   fs.existsSync(path.resolve("public/icons/icon-192.png")) &&
   fs.existsSync(path.resolve("public/icons/icon-512.png")));
+// The manifest promises these sizes, so the files must really be them:
+// a PNG's width and height sit at bytes 16-23 of its IHDR chunk.
+function pngSize(file: string): [number, number] {
+  const b = fs.readFileSync(path.resolve(file));
+  return [b.readUInt32BE(16), b.readUInt32BE(20)];
+}
+check("icon-192 is 192x192", pngSize("public/icons/icon-192.png").join("x") === "192x192");
+check("icon-512 is 512x512", pngSize("public/icons/icon-512.png").join("x") === "512x512");
 
 if (failures > 0) {
   console.log(`\n${failures} failure(s)`);
