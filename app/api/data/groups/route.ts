@@ -2,14 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import * as storage from "@/lib/server-storage";
 import { corsPreflight } from "@/lib/cors";
 import type { EventGroup } from "@/app/map/types";
+import { checkApiKey, canWrite } from "@/lib/api-auth";
 
 export const OPTIONS = corsPreflight;
-
-function checkApiKey(req: NextRequest): boolean {
-  const key = process.env["MAP_API_KEY"];
-  if (!key) return true; // no key configured → open
-  return req.headers.get("x-api-key") === key;
-}
 
 /**
  * Generate a URL-safe ID from a title with collision avoidance. Mirrors
@@ -33,7 +28,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!checkApiKey(req)) {
+  if (!(await canWrite(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {

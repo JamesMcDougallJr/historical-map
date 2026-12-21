@@ -19,6 +19,37 @@ export type DatePrecision =
   | "decade"
   | "circa";
 
+/**
+ * The calendar a source dated an event in (plan 75). Most of recorded
+ * history outside Europe was not dated in the Gregorian calendar: Islamic
+ * histories give Hijri years, Jewish histories Hebrew dates, Chinese
+ * histories lunar months. The stored `date` is always the converted
+ * Gregorian day timeline math needs; this records what the source
+ * actually said, so the conversion is never silent. Absent means
+ * Gregorian, which is every event published before this field existed.
+ */
+export type SourceCalendar =
+  | "gregorian"
+  | "julian"
+  | "hijri"
+  | "hebrew"
+  | "chinese-lunar";
+
+/**
+ * How a non-Gregorian source date was converted to the stored Gregorian
+ * date (plan 75). Hijri has no single rule — Umm al-Qura and the tabular
+ * variants routinely disagree by a day — so the method is stored per
+ * event and named on the page, never assumed. `none` is a Gregorian (or
+ * already-normalised Julian) source that needed no conversion.
+ */
+export type ConversionMethod =
+  | "umalqura"
+  | "tabular-civil"
+  | "tabular-astronomical"
+  | "hebrew-arithmetic"
+  | "lunar-table"
+  | "none";
+
 export interface DateMatch {
   raw: string;
   normalized: string; // ISO 8601 format

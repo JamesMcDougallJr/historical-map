@@ -150,6 +150,16 @@ single `source_id` (gap 6), and place identity is still proximity (gap 5). It is
 best-effort and records `P(same)` so item 5's confidence policy can be set from
 data. See the "Cross-document duplicates at publish time" section of `CLAUDE.md`.
 
+Then (Dec 2026) the certain part of fusion: provenance (gap 6) as an
+`event_attestations` table (every record behind an event, with how it was
+matched) and external ids (`event_external_ids`), and two free rules that merge
+without a person: a shared external id naming the event, and the same normalized
+title with overlapping precision-aware dates (gap 3's precision fork is closed
+for that case). Ids stay document-scoped (gap 1); a merged record keeps its own
+id as its attestation id. Fuzzy similarity is evidence only, never a merge
+(plan 29). Not done: refining the kept event from a better source, and showing
+attestations on the map.
+
 ## Why not now
 
 Fusing requires knowing what two sources disagreeing actually looks like, and

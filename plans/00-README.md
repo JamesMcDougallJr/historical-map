@@ -351,6 +351,7 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     pilot blocker.
 
 48. [57-offline-map-experience.md](./57-offline-map-experience.md) -
+    **superseded by plan 74 (2026-12-21); do not build.**
     offline map experience: the map that works with no signal
     (2026-11-20): Workbox service worker (CacheFirst tiles,
     NetworkFirst API, precached app shell + manifest), IndexedDB
@@ -652,6 +653,47 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     After plans 26, 32, 33, 37, 38, 43, 44, 54,
     56, 58, 59, 62 and 75; before public launch;
     not a pilot blocker.
+
+72. [81-landing-the-66-80-stack.md](./81-landing-the-66-80-stack.md) -
+    landing the 66-80 stack: merge order, gates,
+    and a freeze on new surface plans (2026-12-14):
+    PR #21 merges first, PR #22 E2E failure triaged
+    and labelled, James reviews plan 66, then 67-80
+    drain bottom-up one PR at a time, each
+    re-verified on its real base, with cut criteria
+    decided in advance; plan 57 folds into plan 74;
+    no new surface plans until the stack lands or
+    is cut to a named remainder. Ahead of every
+    other backlog step; plan 26 pilot proceeds in
+    parallel.
+
+73. [82-ask-the-history-book.md](./82-ask-the-history-book.md) -
+    ask the history book: interactive questions,
+    answers that move the map (2026-12-20, at
+    James's request): a conversational Q&A over
+    the corpus on plan 14's anchors and segment
+    embeddings, settling plan 14 open question 2
+    toward conversational with a structured
+    context summary capping per-turn cost;
+    streaming chapter-like answers whose inline
+    citations deep-link to the exact source page,
+    and whose map/timeline actions may only
+    reference retrieved event, place, and person
+    ids, validated server-side so the model
+    cannot invent coordinates or events; starter
+    questions generated from plan 60 coverage and
+    verified answerable, coverage notes and a
+    designed abstention shape when the corpus is
+    thin, ask-about-this entry points from event,
+    person, place, topic, and year pages and the
+    map viewport, saved/shareable conversations
+    and cite-this-answer on the plan 76/62
+    patterns, golden/abstention/follow-up eval
+    sets as the launch gate. After plans 12, 14,
+    26, 27, 29, 30, 31, 37, 39, 43 and 44, and
+    after the plan 81 stack lands or is cut; a
+    bigger feature, not a pilot blocker, and not
+    launchable on today's one-source corpus.
 
 > **Groq cannot embed, and Bedrock is not in the default region.** Groq exposes no embedding
 > models at all, so 12 adds AWS Bedrock alongside it — and the account's configured region

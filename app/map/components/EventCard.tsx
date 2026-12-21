@@ -20,7 +20,8 @@ interface EventCardProps {
 function sourceHref(event: HistoricalEvent): string | null {
   if (!event.documentId) return null;
   const page = event.anchor?.match(/^p\.(\d+)$/)?.[1];
-  const base = `/api/documents/${event.documentId}/source`;
+  // Encode the id so a "/", "?" or "#" in it can't point the link elsewhere.
+  const base = `/api/documents/${encodeURIComponent(event.documentId)}/source`;
   return page ? `${base}#page=${page}` : base;
 }
 
@@ -37,7 +38,22 @@ export function EventCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-blue-600 dark:text-blue-400">
-              {formatDate(event.date, event.datePrecision, event.dateText)}
+              {/* Plan 75: when the source dated the event in a
+                  non-Gregorian calendar, its own wording is the fact and
+                  the Gregorian date is the conversion, so the original
+                  comes first. */}
+              {event.sourceCalendar &&
+              event.sourceCalendar !== "gregorian" &&
+              event.sourceCalendar !== "julian" &&
+              event.sourceDateString ? (
+                <>
+                  <span dir="auto">{event.sourceDateString}</span>
+                  {" / "}
+                  {formatDate(event.date, event.datePrecision, event.dateText)}
+                </>
+              ) : (
+                formatDate(event.date, event.datePrecision, event.dateText)
+              )}
             </span>
             {isAcknowledged && (
               <span className="text-xs text-green-600 dark:text-green-400 font-medium">

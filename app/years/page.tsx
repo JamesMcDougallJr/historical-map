@@ -11,6 +11,10 @@ import { citationStyles } from "../../lib/citations";
 import { PrintButton } from "../components/print/PrintButton";
 import { PrintFooter } from "../components/print/PrintFooter";
 import { centuryWindow, type GatedWindow } from "../../lib/years";
+import {
+  collectionPageJsonLd,
+  serializeJsonLd,
+} from "../../lib/discoverability";
 
 export const metadata: Metadata = {
   title: "Years | Historical Map",
@@ -58,8 +62,26 @@ export default async function YearsIndexPage(): Promise<JSX.Element> {
     yearsByCentury.set(century.label, list);
   }
 
+  // Plan 67: CollectionPage over exactly the gated pages listed below.
+  const jsonLd = collectionPageJsonLd({
+    name: "Years",
+    url: `${siteBase()}/years`,
+    description:
+      "Every year page on the Historical Map, grouped by century, with decade, century and millennium rollups.",
+    items: [
+      ...index.years,
+      ...index.decades,
+      ...index.centuries,
+      ...index.millennia,
+    ].map(({ window: win }) => ({ name: win.label })),
+  });
+
   return (
     <main className="mx-auto max-w-4xl px-4 py-10">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-4xl font-bold tracking-tight">Years</h1>
         <PrintButton label="Print / PDF" />
