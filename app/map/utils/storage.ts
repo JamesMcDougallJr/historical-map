@@ -9,28 +9,39 @@ import type {
 
 const STORAGE_KEY = "historical-events";
 
-// Default data structure
-const DEFAULT_DATA: HistoricalEventsData = {
-  version: "1.0.0",
-  lastUpdated: new Date().toISOString(),
-  locations: [],
-};
+// Default data structure. Built fresh on every call: callers push into the
+// arrays they get back, and a shared default would carry those edits over.
+function defaultData(): HistoricalEventsData {
+  return {
+    version: "1.0.0",
+    lastUpdated: new Date().toISOString(),
+    locations: [],
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 /**
  * Get all historical events data from localStorage
  */
 export function getEventsData(): HistoricalEventsData {
-  if (typeof window === "undefined") return DEFAULT_DATA;
+  if (typeof window === "undefined") return defaultData();
 
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    if (!stored) return DEFAULT_DATA;
+    if (!stored) return defaultData();
 
-    const data = JSON.parse(stored) as HistoricalEventsData;
-    return data;
+    const data: unknown = JSON.parse(stored);
+    if (!isRecord(data) || !Array.isArray(data["locations"])) {
+      console.error("Ignoring malformed historical events in localStorage");
+      return defaultData();
+    }
+    return data as unknown as HistoricalEventsData;
   } catch {
     console.error("Failed to parse historical events from localStorage");
-    return DEFAULT_DATA;
+    return defaultData();
   }
 }
 
@@ -254,16 +265,29 @@ export interface MapProgress {
   points: number;
 }
 
-const DEFAULT_PROGRESS: MapProgress = { acknowledgedEventIds: [], points: 0 };
+// Fresh each time: acknowledgeEvent pushes into the array it gets back.
+function defaultProgress(): MapProgress {
+  return { acknowledgedEventIds: [], points: 0 };
+}
 
 export function getProgress(): MapProgress {
-  if (typeof window === "undefined") return DEFAULT_PROGRESS;
+  if (typeof window === "undefined") return defaultProgress();
   try {
     const stored = localStorage.getItem(PROGRESS_KEY);
-    if (!stored) return DEFAULT_PROGRESS;
-    return JSON.parse(stored) as MapProgress;
+    if (!stored) return defaultProgress();
+    const data: unknown = JSON.parse(stored);
+    if (!isRecord(data)) return defaultProgress();
+    const ids = data["acknowledgedEventIds"];
+    const points = data["points"];
+    return {
+      acknowledgedEventIds: Array.isArray(ids)
+        ? ids.filter((id): id is string => typeof id === "string")
+        : [],
+      points:
+        typeof points === "number" && Number.isFinite(points) ? points : 0,
+    };
   } catch {
-    return DEFAULT_PROGRESS;
+    return defaultProgress();
   }
 }
 
@@ -295,12 +319,35 @@ export const DEFAULT_VIEW: MapViewSettings = {
   zoom: 2,
 };
 
+function isViewSettings(value: unknown): value is MapViewSettings {
+  if (!isRecord(value)) return false;
+  const { center, zoom } = value;
+  return (
+    Array.isArray(center) &&
+    center.length === 2 &&
+    typeof center[0] === "number" &&
+    typeof center[1] === "number" &&
+    Math.abs(center[0]) <= 180 &&
+    Math.abs(center[1]) <= 90 &&
+    typeof zoom === "number" &&
+    zoom >= 0 &&
+    zoom <= 28
+  );
+}
+
+/**
+ * The saved default view, or DEFAULT_VIEW when nothing valid is saved. A bad
+ * value (hand-edited, or from an older version) would otherwise reach
+ * OpenLayers as NaN or out-of-range coordinates and leave a blank map.
+ */
 export function getDefaultView(): MapViewSettings {
   if (typeof window === "undefined") return DEFAULT_VIEW;
   try {
     const stored = localStorage.getItem(VIEW_KEY);
     if (!stored) return DEFAULT_VIEW;
-    return JSON.parse(stored) as MapViewSettings;
+    const data: unknown = JSON.parse(stored);
+    if (!isViewSettings(data)) return DEFAULT_VIEW;
+    return { center: [data.center[0], data.center[1]], zoom: data.zoom };
   } catch {
     return DEFAULT_VIEW;
   }
