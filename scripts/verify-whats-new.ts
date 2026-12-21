@@ -180,19 +180,25 @@ eq("rng near 1 picks the last", pickRandomEvent(locations, () => 0.999)?.event.i
 eq("no events, no pick", pickRandomEvent([], () => 0), null);
 eq("row link is the year page", eventHref(ev({ id: "y", date: "1847-07-24" })), "/years/1847");
 
-console.log("real seed data: the curated 44 never appear as new");
+console.log("real seed data: no seed event ever appears as new");
 const seed = JSON.parse(
   fs.readFileSync(path.resolve("data/map-data.json"), "utf-8"),
 ) as HistoricalEventsData;
 const seedEvents = seed.locations.flatMap((l) => l.events);
-eq("seed holds 44 events", seedEvents.length, 44);
+// The seed grows (the curated 44 plus the preview highlights), so the
+// checks below hold for whatever it holds rather than a fixed count.
+check("seed holds events", seedEvents.length > 0);
 check(
   "no seed event carries publishedAt",
   seedEvents.every((e) => !e.publishedAt),
 );
 const seedPage = whatsNewPage(seed.locations, { nowMs: Date.now() });
 eq("/new over the seed is empty", seedPage.entries.length, 0);
-eq("all 44 counted as predating tracking", seedPage.untrackedCount, 44);
+eq(
+  "every seed event counted as predating tracking",
+  seedPage.untrackedCount,
+  seedEvents.length,
+);
 check(
   "seed lastUpdated is not borrowed as a publish time",
   seedPage.trackedCount === 0 && typeof seed.lastUpdated === "string",
