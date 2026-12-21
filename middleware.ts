@@ -128,10 +128,16 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
       firstForwarded || request.headers.get("x-real-ip") || "127.0.0.1";
 
     if (isRateLimited(ip, pathname)) {
-      return new NextResponse("Too Many Requests", {
-        status: 429,
-        headers: { "Retry-After": "60" },
-      });
+      // JSON, not plain text: the near-me and cite buttons read the body
+      // with res.json(), so a plain-text 429 looked like a lost
+      // connection instead of "slow down".
+      return NextResponse.json(
+        {
+          error: "rate_limited",
+          message: "Too many requests. Please wait a minute and try again.",
+        },
+        { status: 429, headers: { "Retry-After": "60" } },
+      );
     }
   }
 
