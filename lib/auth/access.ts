@@ -8,6 +8,7 @@
 
 import type { NextRequest } from "next/server";
 import { headers } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import { getAuth0 } from "./auth0";
 import { isAuthConfigured, isEmailAllowed } from "./config";
 
@@ -57,8 +58,15 @@ export async function requestHasFullAccess(req: NextRequest): Promise<boolean> {
 /**
  * Full access for code that has no request object, like server-storage.
  *
- * Outside a request (the stdio MCP server, seed scripts) there is no user to
- * gate, so this answers true and those keep using POSTGRES_URL as before.
+ * Outside a request there is no user to gate. A script (the stdio MCP server,
+ * seed scripts) keeps using POSTGRES_URL as before. A Next build does not:
+ * what it prerenders (generateStaticParams, static pages, the sitemaps) is
+ * served to everyone, so it gets the preview data, never the database.
+ *
+ * Next signals "this page must render per request" by throwing from
+ * headers() during a prerender. That signal is rethrown, so the page
+ * becomes dynamic and each visitor's own access decides, instead of the
+ * build baking full-access data into a public page.
  */
 export async function currentRequestHasFullAccess(): Promise<boolean> {
   if (!isAuthConfigured()) return true;
@@ -66,8 +74,9 @@ export async function currentRequestHasFullAccess(): Promise<boolean> {
   let requestHeaders: Headers;
   try {
     requestHeaders = await headers();
-  } catch {
-    return true;
+  } catch (error) {
+    unstable_rethrow(error);
+    return process.env["NEXT_PHASE"] !== "phase-production-build";
   }
 
   if (hasValidApiKey(requestHeaders.get("x-api-key"))) return true;
