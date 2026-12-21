@@ -1,6 +1,6 @@
 // Historical Events Types
 
-import type { DatePrecision } from "./dates";
+import type { ConversionMethod, DatePrecision, SourceCalendar } from "./dates";
 
 export interface HistoricalEvent {
   id: string;
@@ -19,6 +19,17 @@ export interface HistoricalEvent {
   datePrecision?: DatePrecision;
   /** The date exactly as the source worded it, e.g. "Spring 1847". */
   dateText?: string;
+  /**
+   * The calendar the source dated the event in (plan 75). `date` holds
+   * the converted Gregorian day; when this is not Gregorian, the source's
+   * date is the fact and `date` is the conversion, and display shows the
+   * original first. Absent means Gregorian.
+   */
+  sourceCalendar?: SourceCalendar;
+  /** The source date verbatim, e.g. "2 Ramadan 1447", "15 Nisan 5786". */
+  sourceDateString?: string;
+  /** How `sourceDateString` was converted to `date`; "none" if it was not. */
+  conversionMethod?: ConversionMethod;
   imageUrl?: string;
   tags?: string[];
   /** Free-text citation for this specific event, e.g. a page reference. */

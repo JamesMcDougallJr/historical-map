@@ -33,6 +33,8 @@
     "classroom:verify": "tsx scripts/verify-classroom.ts",
     "near:verify": "tsx scripts/verify-near.ts",
     "whats-new:verify": "tsx scripts/verify-whats-new.ts",
+    "offline:verify": "tsx scripts/verify-offline.ts",
+    "calendars:verify": "tsx scripts/verify-calendars.ts",
     "version-history:verify": "tsx scripts/verify-version-history.ts"
   },
   "dependencies": {

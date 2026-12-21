@@ -351,6 +351,7 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     pilot blocker.
 
 48. [57-offline-map-experience.md](./57-offline-map-experience.md) -
+    **superseded by plan 74 (2026-12-21); do not build.**
     offline map experience: the map that works with no signal
     (2026-11-20): Workbox service worker (CacheFirst tiles,
     NetworkFirst API, precached app shell + manifest), IndexedDB
