@@ -23,6 +23,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { HistoricalEvent, HistoricalLocation } from "../app/map/types";
 import type { CitationStyles } from "./citations";
 import { describeSpec, type StoredQuerySpec } from "./citable-query-spec";
+import { compareIsoDates } from "./years";
 
 export type { CitationStyles };
 
@@ -101,7 +102,7 @@ export function sortEntries(entries: ResultEntry[]): ResultEntry[] {
   return [...entries].sort(
     (a, b) =>
       sideRank(a) - sideRank(b) ||
-      (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) ||
+      compareIsoDates(a.date, b.date) ||
       (a.eventId < b.eventId ? -1 : a.eventId > b.eventId ? 1 : 0),
   );
 }

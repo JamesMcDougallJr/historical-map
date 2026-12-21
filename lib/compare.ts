@@ -19,6 +19,7 @@
 import type { HistoricalEvent, HistoricalLocation } from "../app/map/types";
 import {
   astroYearFromIso,
+  compareIsoDates,
   formatYear,
   parseYearSlug,
   yearSlug,
@@ -93,12 +94,10 @@ export function paneEntries(
       });
     }
   }
-  entries.sort((x, y) =>
-    x.event.date < y.event.date
-      ? -1
-      : x.event.date > y.event.date
-        ? 1
-        : x.event.title.localeCompare(y.event.title),
+  entries.sort(
+    (x, y) =>
+      compareIsoDates(x.event.date, y.event.date) ||
+      x.event.title.localeCompare(y.event.title),
   );
   return entries;
 }
