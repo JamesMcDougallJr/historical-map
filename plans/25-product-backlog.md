@@ -614,6 +614,9 @@ item; note your branch in the item when you start so two agents don't collide.
     BullMQ queues on the Svix retry schedule with a DLQ and a 5-day disable policy, and filtered subscriptions
     reusing the plan 30 query, all managed self-serve under the plan 59 key. After plans 33, 34, 37, 43, 54, 59
     and 62; before public launch; not a pilot blocker.
+    *Deferred 2026-12-21 under plan 81 step 6: no external API consumer exists yet, and the slice stood in for
+    three missing foundations at once (plan 59 keys, plan 43 limits, plan 34 workers) plus a cron and a JSON
+    store that a deployed preview cannot keep. PR #29 closed, branch kept; revisit when plan 59 has a consumer.*
 
 
 49. **What's new: recently added events (plan 73).** The
