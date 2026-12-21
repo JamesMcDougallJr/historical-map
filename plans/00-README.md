@@ -474,6 +474,7 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     not a pilot blocker.
 
 57. [66-year-pages.md](./66-year-pages.md) -
+    **merged to main (2026-12-20, plan 81 step 4): PR #22.**
     year pages: a front door for every year the map covers
     (2026-11-29): /years/<year> pages as computed views
     over published events, people, and topics - chronological
@@ -489,6 +490,7 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     pilot blocker.
 
 58. [67-search-discoverability.md](./67-search-discoverability.md) -
+    **merged to main (2026-12-20, plan 81 step 4): PR #23.**
     search discoverability: segmented sitemaps, honest
     structured data, and a crawlable link graph for the
     front-door pages (2026-11-30): one child sitemap per
@@ -503,6 +505,7 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     pilot blocker.
 
 59. [68-search-autocomplete-query-assistance.md](./68-search-autocomplete-query-assistance.md) -
+    **merged to main (2026-12-20, plan 81 step 4): PR #24.**
     search autocomplete and query assistance: typeahead
     suggestions, did-you-mean recovery, and recent searches
     (2026-12-01): one /api/search/suggest endpoint with
@@ -514,6 +517,7 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     launch; not a pilot blocker.
 
 60. [69-compare-mode.md](./69-compare-mode.md) -
+    **merged to main (2026-12-20, plan 81 step 4): PR #35.**
     compare mode: two dates side by side on one screen
     (2026-12-02): two synced panes sharing one viewport,
     one cursor date each from plan 50, per-pane plan 51
@@ -524,6 +528,7 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     launch; not a pilot blocker.
 
 61. [70-classroom-and-educator-mode.md](./70-classroom-and-educator-mode.md) -
+    **merged to main (2026-12-21, plan 81 step 4): PR #36.**
     classroom and educator mode: lesson-ready map views
     for teachers, no student accounts (2026-12-03): a
     lesson is a plan 52 collection plus a plan 41 journey
@@ -535,6 +540,7 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     69; an audience bet, not a launch blocker.
 
 62. [71-events-near-me.md](./71-events-near-me.md) -
+    **merged to main (2026-12-21, plan 81 step 4): PR #30.**
     events near me: find history where you are standing
     (2026-12-04): one tap, one sentence, then the browser
     prompt; a PostGIS radius query (walking 1 km, neighbourhood
@@ -558,6 +564,7 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     not a pilot blocker.
 
 64. [73-whats-new-recently-added.md](./73-whats-new-recently-added.md) -
+    **merged to main (2026-12-21, plan 81 step 4): PR #33.**
     what's new: recently added events
     (2026-12-06): /new lists first-published events
     newest first for the last 30 days, with a device-
@@ -569,6 +576,7 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     public launch; not a pilot blocker.
 
 65. [74-offline-map-pwa.md](./74-offline-map-pwa.md) -
+    **merged to main (2026-12-21, plan 81 step 4): PR #26.**
     offline map: use the map with no signal
     (2026-12-07): installable PWA with a service
     worker, three caches with three strategies,
@@ -580,6 +588,7 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     public launch; not a pilot blocker.
 
 66. [75-non-gregorian-calendars.md](./75-non-gregorian-calendars.md) -
+    **merged to main (2026-12-21, plan 81 step 4): PR #31.**
     non-Gregorian calendars: Hijri, Hebrew, and
     Chinese lunar dates on the map
     (2026-12-08): store the original calendar and
@@ -591,6 +600,7 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     launch; not a pilot blocker.
 
 67. [76-citable-queries.md](./76-citable-queries.md) -
+    **merged to main (2026-12-21, plan 81 step 4): PR #32.**
     citable queries: stored map views and searches
     with persistent identifiers
     (2026-12-09): store the executed query with its
@@ -602,6 +612,7 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     public launch; not a pilot blocker.
 
 68. [77-event-version-history.md](./77-event-version-history.md) -
+    **merged to main (2026-12-21, plan 81 step 4): PR #27.**
     history of this event: what changed, when, and
     why (2026-12-10): /events/<slug>/history lists
     plan 37 versions newest-first with change class
@@ -615,6 +626,7 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     a pilot blocker.
 
 69. [78-print-and-pdf.md](./78-print-and-pdf.md) -
+    **merged to main (2026-12-21, plan 81 step 4): PR #34.**
     print and PDF: a paper version of the map
     (2026-12-11): one print stylesheet for every
     page, the map printed as a static image with
@@ -629,6 +641,7 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     not a pilot blocker.
 
 70. [79-first-visit-onboarding.md](./79-first-visit-onboarding.md) -
+    **merged to main (2026-12-21, plan 81 step 4): PR #25.**
     first visit: teach the map without a tour
     (2026-12-12): no welcome carousel or video;
     smart defaults land a first-time reader on
@@ -644,6 +657,7 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     pilot blocker.
 
 71. [80-calendar-feeds.md](./80-calendar-feeds.md) -
+    **merged to main (2026-12-21, plan 81 step 4): PR #28.**
     calendar feeds: history in the reader's own
     calendar (2026-12-13): a subscribe-once
     webcal feed of the plan 56 day set recurring

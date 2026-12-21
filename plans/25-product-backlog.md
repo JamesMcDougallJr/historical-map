@@ -31,6 +31,7 @@ item; note your branch in the item when you start so two agents don't collide.
   judging 2026-10-23) and plan 28 (Britannica link-only adapter) and plan 26
   (Wikidata pilot, GLOBAL) on deck;
   PR #20 (search) and PR #12 (event sequences) still open; zero open issues.
+- Stack 66-80 landed (2026-12-21, plan 81): plans 66-71 and 73-80 merged to main and live on Vercel; plan 72 (webhooks) deferred, branch kept. Stand-ins left on main carry dated TODOs naming plan 77 (plan 76 fingerprint). Not yet in the segmented sitemaps: /near and /calendars. The plan 81 freeze on new surface plans holds until James lifts it.
 
 ## Bug fixes (triage first)
 
