@@ -67,7 +67,7 @@ export interface CalendarOptions {
    * snapshot time) is what tells clients the feed moved.
    */
   sequence?: number;
-  /** Absolute URL back to the map for one entry (its year page today). */
+  /** Absolute URL back to the map for one entry (its /events/<id> page). */
   urlFor: (entry: CalendarEntry) => string;
 }
 
