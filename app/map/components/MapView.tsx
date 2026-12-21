@@ -66,6 +66,11 @@ import {
   type MapProgress,
 } from "../utils/storage";
 import { getYear } from "../utils/date-utils";
+import { CiteThisView } from "../../components/citable/CiteThisView";
+import {
+  mapViewSpec,
+  type QueryFilters,
+} from "../../../lib/citable-query-spec";
 import {
   clampRange,
   pinYearSpan,
@@ -1331,6 +1336,50 @@ export function MapView({
           points={progress.points}
           acknowledged={progress.acknowledgedEventIds.length}
           total={totalEvents}
+        />
+        {/* Cite this view (plan 76): the spec is read at click time from
+            the live viewport, timeline, group and enabled source layers,
+            then executed and stored server-side against the published
+            dataset. Locally imported pins are not part of the published
+            set and so are not part of the citation. */}
+        <CiteThisView
+          getSpec={() => {
+            const filters: QueryFilters = {};
+            const map = mapRef.current;
+            const size = map?.getSize();
+            if (map && size) {
+              const extent = map.getView().calculateExtent(size);
+              const minCorner = toLonLat([extent[0]!, extent[1]!]);
+              const maxCorner = toLonLat([extent[2]!, extent[3]!]);
+              filters.bbox = [
+                Math.max(-180, minCorner[0]!),
+                Math.max(-90, minCorner[1]!),
+                Math.min(180, maxCorner[0]!),
+                Math.min(90, maxCorner[1]!),
+              ];
+            }
+            if (isTimelineEnabled) {
+              filters.fromYear = timelineRange[0];
+              filters.toYear = timelineRange[1];
+            }
+            if (selectedGroupId) {
+              filters.groupId = selectedGroupId;
+              filters.includeDescendants = true;
+            }
+            const sourceIds = eventLayers
+              .filter((layer) => layer.enabled && layer.sourceIds?.length)
+              .flatMap((layer) => layer.sourceIds ?? []);
+            const allSourceIds = eventLayers.flatMap(
+              (layer) => layer.sourceIds ?? [],
+            );
+            if (
+              sourceIds.length > 0 &&
+              sourceIds.length < allSourceIds.length
+            ) {
+              filters.sourceIds = sourceIds;
+            }
+            return mapViewSpec(filters);
+          }}
         />
         {showNav && (
           <MapMenu
