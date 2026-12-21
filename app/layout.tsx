@@ -2,12 +2,21 @@ import "./global.css";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { headers } from "next/headers";
+import { siteBase } from "../lib/year-pages";
 import { OfflineStatus } from "./components/offline-status";
 
 const cx = (...classes: (string | boolean | undefined)[]): string =>
   classes.filter(Boolean).join(" ");
 
+// Plan 67: one canonical system. Pages declare relative canonicals;
+// metadataBase makes them absolute against the configured site URL (or
+// the Vercel production domain). With no base configured (local dev) it
+// stays unset rather than claiming a wrong origin. hreflang alternates
+// land with plan 47; English is the only language today.
+const base = siteBase();
+
 export const metadata = {
+  ...(base ? { metadataBase: new URL(base) } : {}),
   title: "Historical Map",
   description: "An interactive historical map viewer",
   // Plan 74: installable PWA. The manifest itself is app/manifest.ts.

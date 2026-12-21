@@ -9,16 +9,11 @@ import { NextRequest, NextResponse } from "next/server";
 import * as storage from "@/lib/server-storage";
 import { corsPreflight } from "@/lib/cors";
 import type { HistoricalLocation } from "@/app/map/types";
+import { canWrite } from "@/lib/api-auth";
 
 export const dynamic = "force-dynamic";
 
 export const OPTIONS = corsPreflight;
-
-function checkApiKey(req: NextRequest): boolean {
-  const key = process.env["MAP_API_KEY"];
-  if (!key) return true;
-  return req.headers.get("x-api-key") === key;
-}
 
 export async function GET(
   _req: NextRequest,
@@ -37,7 +32,7 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ): Promise<NextResponse> {
-  if (!checkApiKey(req)) {
+  if (!(await canWrite(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -66,7 +61,7 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ): Promise<NextResponse> {
-  if (!checkApiKey(req)) {
+  if (!(await canWrite(req))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

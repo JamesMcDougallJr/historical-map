@@ -16,10 +16,17 @@ import {
   centuryWindow,
   decadeWindow,
   millenniumWindow,
+  yearSlug,
+  formatYear,
   type TimeWindow,
   type WindowEvent,
 } from "../../../lib/years";
 import { citationStyles } from "../../../lib/citations";
+import {
+  breadcrumbJsonLd,
+  collectionPageJsonLd,
+  serializeJsonLd,
+} from "../../../lib/discoverability";
 import { formatDate } from "../../map/utils/date-utils";
 import { YearMap } from "./YearMap";
 import { FollowButton } from "./FollowButton";
@@ -108,30 +115,43 @@ export function TimePageView({
     key: `historymap:${win.kind}-${win.slug}`,
   });
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "CollectionPage",
+  // Plan 67: CollectionPage with the visible events as items — never
+  // schema.org/Event for a historical event. Items carry only what the
+  // timeline below shows (title, date wording, place name).
+  const jsonLd = collectionPageJsonLd({
     name: win.label,
     url: canonical,
-    isPartOf: { "@type": "WebSite", name: "Historical Map" },
-    mainEntity: {
-      "@type": "ItemList",
-      numberOfItems: events.total,
-      itemListElement: [...events.dated, ...events.undated, ...events.around]
-        .slice(0, 100)
-        .map((entry, i) => ({
-          "@type": "ListItem",
-          position: i + 1,
-          name: entry.event.title,
-        })),
-    },
-  };
+    temporalCoverage: win.spanLabel,
+    items: [...events.dated, ...events.undated, ...events.around]
+      .slice(0, 100)
+      .map((entry) => ({
+        name: entry.event.title,
+        dateLabel: formatDate(
+          entry.event.date,
+          entry.event.datePrecision,
+          entry.event.dateText,
+        ),
+        locationName: entry.location.name,
+      })),
+  });
+  const breadcrumb = breadcrumbJsonLd([
+    { name: "Years", url: `${base}/years` },
+    ...rollups.map((rollup) => ({
+      name: rollup.label,
+      url: `${base}${rollup.href}`,
+    })),
+    { name: win.label, url: canonical },
+  ]);
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-10">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumb) }}
       />
       <nav aria-label="Breadcrumb" className="text-sm">
         <Link href="/years" className="underline">
@@ -173,8 +193,16 @@ export function TimePageView({
           {events.total} published event{events.total === 1 ? "" : "s"} on the
           map.
         </p>
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap items-center gap-4">
           <FollowButton kind={win.kind} slug={win.slug} label={win.label} />
+          <Link
+            href={`/compare?a=${yearSlug(win.startYear)}`}
+            className="text-sm underline"
+          >
+            {win.kind === "year"
+              ? `Compare ${win.label} with another year`
+              : `Compare from ${formatYear(win.startYear)} with another year`}
+          </Link>
         </div>
       </header>
 

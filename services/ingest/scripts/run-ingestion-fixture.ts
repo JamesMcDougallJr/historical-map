@@ -112,6 +112,10 @@ async function resetIngestTables(): Promise<void> {
     await dataSource.query(
       `DELETE FROM events WHERE document_id IN (SELECT id FROM ingest_documents)`,
     );
+    // A fixture record merged into some other event leaves a citation on it.
+    await dataSource.query(
+      `DELETE FROM event_attestations WHERE document_id IN (SELECT id FROM ingest_documents)`,
+    );
     await dataSource.query("DELETE FROM ingest_event_candidates");
     await dataSource.query("DELETE FROM ingest_extractions");
     await dataSource.query("DELETE FROM ingest_documents");
@@ -203,6 +207,17 @@ const DUPLICATE_PAIRS: Array<[string, string]> = [
  * held for review, then approved/dismissed through the CLI.
  */
 const CONFIDENT_PAIR = 0;
+
+/**
+ * Pairs the deterministic rules (`libs/dedup`) settle on their own, with Jev on
+ * or off: one shares a Wikidata id (and has different titles and places), the
+ * other has the same title once case, article and punctuation are ignored. Never
+ * sent to Jev, so the fake server knows nothing about them.
+ */
+const DETERMINISTIC_PAIRS: Array<{ titles: [string, string]; method: string }> = [
+  { titles: ["The Town Charter Signed", "Town Charter Signed."], method: "exact-title" },
+  { titles: ["The Great Flood", "Floodwaters Cover the Valley"], method: "external-id" },
+];
 
 /** Index of the pair `a` and `b` are the two halves of, or -1. */
 function pairIndexOf(a: string, b: string): number {
@@ -594,6 +609,7 @@ async function assertResults(jevMode: boolean): Promise<void> {
     // a quote the exact-match check missed. A wiring mistake (wrong DI token,
     // wrong env var name, fake server unreachable) fails open, so it shows up
     // as a missing check or an unheld event below, never as a crash.
+    await assertDeterministicMerges(dataSource, titles);
     if (jevMode) {
       await assertJevChecksRecorded(dataSource, titles);
     } else {
@@ -607,6 +623,74 @@ async function assertResults(jevMode: boolean): Promise<void> {
     }
   } finally {
     await dataSource.destroy();
+  }
+}
+
+/**
+ * The free, certain merges, in both runs: exactly one of each pair is on the map,
+ * the other is resolved without a person and kept as a second source of it
+ * (`event_attestations`), and the Wikidata id is indexed against the event.
+ */
+async function assertDeterministicMerges(
+  dataSource: DataSource,
+  publishedTitles: string[],
+): Promise<void> {
+  for (const { titles, method } of DETERMINISTIC_PAIRS) {
+    const onMap = titles.filter((t) => publishedTitles.includes(t));
+    if (onMap.length !== 1) {
+      throw new Error(
+        `exactly one of ${JSON.stringify(titles)} should be on the map (${method} match), ` +
+          `got: ${onMap.join(", ") || "(none)"}`,
+      );
+    }
+    const merged = titles.find((t) => !onMap.includes(t))!;
+    const [row]: Array<{
+      event_key: string;
+      verdict: string;
+      resolved_at: string | null;
+      checks: Array<{ name: string; passed: boolean; data?: { auto?: boolean; method?: string; matchedEventId?: string } }>;
+    }> = await dataSource.query(
+      `SELECT event_key, verdict, resolved_at, checks FROM ingest_event_candidates WHERE event->>'title' = $1`,
+      [merged],
+    );
+    const check = row?.checks.find((c) => c.name === "duplicate-published");
+    if (
+      row?.verdict !== "review" ||
+      !row.resolved_at ||
+      check?.passed !== false ||
+      check.data?.auto !== true ||
+      check.data.method !== method
+    ) {
+      throw new Error(
+        `"${merged}" should be merged by the ${method} rule (review, resolved, auto, ` +
+          `method ${method}); got ${JSON.stringify(row)}`,
+      );
+    }
+    const kept: Array<{ id: string }> = await dataSource.query(
+      `SELECT id FROM events WHERE title = $1`,
+      [onMap[0]],
+    );
+    const keptId = kept[0]?.id;
+    if (check.data.matchedEventId !== keptId) {
+      throw new Error(`"${merged}" should name "${onMap[0]}" (${keptId}) as its match; got ${check.data.matchedEventId}`);
+    }
+    const attestations: Array<{ id: string; method: string; title: string }> = await dataSource.query(
+      `SELECT id, method, title FROM event_attestations WHERE event_id = $1 ORDER BY method`,
+      [keptId],
+    );
+    const summary = attestations.map((a) => `${a.method}:${a.title}`).sort().join(" | ");
+    const expected = [`${method}:${merged}`, `self:${onMap[0]}`].sort().join(" | ");
+    if (summary !== expected) {
+      throw new Error(`"${onMap[0]}" should cite itself and "${merged}"; got ${summary || "(nothing)"}`);
+    }
+    if (method === "external-id") {
+      const ids: Array<{ event_id: string }> = await dataSource.query(
+        `SELECT event_id FROM event_external_ids WHERE scheme = 'wikidata' AND value = 'Q90001'`,
+      );
+      if (ids.length !== 1 || ids[0]!.event_id !== keptId) {
+        throw new Error(`wikidata Q90001 should be indexed once, against "${onMap[0]}"; got ${JSON.stringify(ids)}`);
+      }
+    }
   }
 }
 
@@ -806,7 +890,7 @@ async function resolveHeldDuplicates(queues: Queue[]): Promise<void> {
         `SELECT event_key, document_id, event->>'title' AS title
          FROM ingest_event_candidates
          WHERE verdict = 'review' AND resolved_at IS NOT NULL
-           AND checks @> '[{"name":"duplicate-published","data":{"auto":true}}]'::jsonb`,
+           AND checks @> '[{"name":"duplicate-published","data":{"auto":true,"method":"jev"}}]'::jsonb`,
       );
     if (auto.length !== 1) {
       throw new Error(`expected 1 auto-resolved duplicate, found ${auto.length}`);
@@ -822,8 +906,9 @@ async function resolveHeldDuplicates(queues: Queue[]): Promise<void> {
       data: Array<{ eventKey: string; status: string; pSame: number | null; pDistinct: number | null; match: { title: string } | null }>;
     };
     const statuses = listed.data.map((d) => d.status).sort().join(",");
-    if (statuses !== "auto-resolved,held,held") {
-      throw new Error(`GET /duplicates should list 2 held + 1 auto-resolved; got ${statuses}`);
+    // Jev's one auto-resolution plus the two rule-based merges, all overturnable.
+    if (statuses !== "auto-resolved,auto-resolved,auto-resolved,held,held") {
+      throw new Error(`GET /duplicates should list 2 held + 3 auto-resolved; got ${statuses}`);
     }
     const listedAuto = listed.data.find((d) => d.eventKey === autoResolved.event_key);
     if (!listedAuto?.match || listedAuto.pSame !== 0.95 || listedAuto.pDistinct !== 0.03) {
@@ -877,6 +962,21 @@ async function resolveHeldDuplicates(queues: Queue[]): Promise<void> {
     };
     await assertDecisions("the review decisions", false);
 
+    // Who cites whom: a dismissed duplicate becomes a source of its match; Jev's
+    // automatic call is one until a person overturns it.
+    const attestationOf = async (eventKey: string) =>
+      ((await dataSource.query(`SELECT method, event_id FROM event_attestations WHERE id = $1`, [eventKey])) as Array<{
+        method: string;
+        event_id: string;
+      }>)[0];
+    const dismissedCites = await attestationOf(dismissed.event_key);
+    if (dismissedCites?.method !== "reviewer") {
+      throw new Error(`dismissed "${dismissed.title}" should be kept as a source of its match; got ${JSON.stringify(dismissedCites)}`);
+    }
+    if ((await attestationOf(autoResolved.event_key))?.method !== "jev") {
+      throw new Error(`auto-resolved "${autoResolved.title}" should be a source of its match until overturned`);
+    }
+
     // Re-run the document the way an operator would (`queue:requeue`):
     // validate, then publish. Remove-then-add, because a finished job keeps its
     // deterministic id and a plain add silently no-ops.
@@ -920,6 +1020,10 @@ async function resolveHeldDuplicates(queues: Queue[]): Promise<void> {
     if (!overturnRes.ok) throw new Error(`POST approve (overturn) failed: ${overturnRes.status}`);
     await idle(QUEUE_NAMES.PUBLISH);
     await assertDecisions("overturning the auto-resolved duplicate", true);
+    const overturned = await attestationOf(autoResolved.event_key);
+    if (overturned?.method !== "self" || overturned.event_id !== autoResolved.event_key) {
+      throw new Error(`overturned "${autoResolved.title}" should cite only itself now; got ${JSON.stringify(overturned)}`);
+    }
   } finally {
     killWorker(apiChild, "SIGTERM");
     await dataSource.destroy();
