@@ -37,6 +37,8 @@ import {
 } from "./CalendarDates";
 import { FollowButton } from "./FollowButton";
 import { CitePanel } from "./CitePanel";
+import { PrintButton } from "../../components/print/PrintButton";
+import { PrintFooter } from "../../components/print/PrintFooter";
 // Plan 79: opt-in tour affordance on front-door pages, teaching empty states.
 import { TakeTheTourButton } from "../../components/take-the-tour";
 import { EmptyState } from "../../components/empty-state";
@@ -244,6 +246,7 @@ export function TimePageView({
         <div className="mt-4 flex flex-wrap items-center gap-4">
           <FollowButton kind={win.kind} slug={win.slug} label={win.label} />
           <CalendarToggle />
+          <PrintButton label="Print / PDF" />
           <TakeTheTourButton />
           <Link
             href={`/compare?a=${yearSlug(win.startYear)}`}
@@ -407,6 +410,15 @@ export function TimePageView({
         styles={styles}
         snapshotVersion={data.snapshotVersion}
         retrievedAt={data.retrievedAt}
+      />
+
+      {/* Print (plan 78): footer repeats on every printed page with the
+          cite line, canonical URL and snapshot version pinned. */}
+      <PrintFooter
+        citeLine={styles.chicago}
+        url={canonical}
+        versionId={data.snapshotVersion}
+        pageFamily={win.kind}
       />
     </main>
     </CalendarPreferenceProvider>
