@@ -27,6 +27,9 @@ const RATE_LIMITS: Record<string, RateLimitConfig> = {
   // map one circle at a time, so it gets its own per-IP limit. A reader
   // tapping Near me and changing radius a few times stays far under it.
   "/api/data/near": { maxRequests: 30, windowMs: 60_000 },
+  // Plan 74 queued submissions: generous for a reconnect flush, tight
+  // enough to stop a flood of the holding pen.
+  "/api/offline-submissions": { maxRequests: 20, windowMs: 60_000 },
 };
 
 // Bounded map to prevent unbounded memory growth
@@ -73,7 +76,8 @@ function buildCSP(nonce: string): string {
     "font-src 'self'", // Geist is self-hosted
     "img-src 'self' data: blob: *", // Allmaps IIIF tiles are arbitrary URLs
     "connect-src 'self' *", // User-provided tile URLs, WMS, OHM, USGS, Allmaps
-    "worker-src 'self' blob:", // OL/Allmaps use blob-URL Web Workers
+    "worker-src 'self' blob:", // OL/Allmaps use blob-URL Web Workers; 'self' is the plan 74 service worker
+    "manifest-src 'self'", // Plan 74 PWA manifest; without this default-src 'none' blocks it
     "frame-src 'none'",
     "object-src 'none'",
     "base-uri 'self'",

@@ -56,6 +56,7 @@ interface EventRow {
   conversion_method: ConversionMethod | null;
   document_id: string | null;
   anchor: string | null;
+  published_at: Date | string | null;
 }
 
 let schemaReady: Promise<void> | null = null;
@@ -122,6 +123,14 @@ export function ensureSchema(): Promise<void> {
     await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS anchor text`;
     await db`CREATE INDEX IF NOT EXISTS events_document_id_idx ON events (document_id)`;
 
+    // First-published timestamp (plan 73). Nullable with no default and no
+    // backfill: rows that predate tracking (the curated seed) stay NULL =
+    // unknown, and are never shown as new. Stamped by lib/server-storage.ts
+    // on first write; insertEvent below stores what it is given, so the
+    // seed path (which calls this module directly) stamps nothing.
+    await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS published_at timestamptz`;
+    await db`CREATE INDEX IF NOT EXISTS events_published_at_idx ON events (published_at DESC)`;
+
     // Change watermark, read by readData(). Without it `lastUpdated` was
     // regenerated on every read, so the map's poll saw a "change" every 5s and
     // re-rendered regardless of whether anything had actually happened.
@@ -181,6 +190,8 @@ function toEvent(row: EventRow, groupIds?: string[]): HistoricalEvent {
   // it was never selected here, so it never reached the client either.
   if (row.document_id) event.documentId = row.document_id;
   if (row.anchor) event.anchor = row.anchor;
+  if (row.published_at)
+    event.publishedAt = new Date(row.published_at).toISOString();
   // Derived read-time convenience — never written directly, only populated
   // by scanning event_group_members.
   if (groupIds?.length) event.groupIds = groupIds;
@@ -374,12 +385,12 @@ async function insertEvent(
   e: HistoricalEvent,
 ): Promise<void> {
   await sql()`
-    INSERT INTO events (id, location_id, source_id, title, date, description, image_url, source, tags, date_precision, date_text, source_calendar, source_date_string, conversion_method)
+    INSERT INTO events (id, location_id, source_id, title, date, description, image_url, source, tags, date_precision, date_text, source_calendar, source_date_string, conversion_method, published_at)
     VALUES (${e.id}, ${locationId}, ${e.sourceId ?? null}, ${e.title}, ${e.date},
             ${e.description}, ${e.imageUrl ?? null}, ${e.source ?? null},
             ${e.tags ?? null}, ${e.datePrecision ?? null}, ${e.dateText ?? null},
             ${e.sourceCalendar ?? null}, ${e.sourceDateString ?? null},
-            ${e.conversionMethod ?? null})
+            ${e.conversionMethod ?? null}, ${e.publishedAt ?? null})
     ON CONFLICT (id) DO NOTHING`;
 }
 

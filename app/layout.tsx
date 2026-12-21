@@ -3,6 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { headers } from "next/headers";
 import { siteBase } from "../lib/year-pages";
+import { OfflineStatus } from "./components/offline-status";
 
 const cx = (...classes: (string | boolean | undefined)[]): string =>
   classes.filter(Boolean).join(" ");
@@ -18,6 +19,13 @@ export const metadata = {
   ...(base ? { metadataBase: new URL(base) } : {}),
   title: "Historical Map",
   description: "An interactive historical map viewer",
+  // Plan 74: installable PWA. The manifest itself is app/manifest.ts.
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Historical Map" },
+};
+
+export const viewport = {
+  themeColor: "#0f172a",
 };
 
 export default async function RootLayout({
@@ -50,6 +58,7 @@ export default async function RootLayout({
       </head>
       <body className="antialiased bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
         {children}
+        <OfflineStatus />
       </body>
     </html>
   );

@@ -423,7 +423,9 @@ item; note your branch in the item when you start so two agents don't collide.
     public launch; not a plan 26 pilot blocker.
 
 
-33. **Offline map experience: the map that works with no signal (plan 57).** No
+33. **Offline map experience: the map that works with no signal (plan 57).**
+    *Superseded by plan 74 (2026-12-21, per plan 81 step 4): plan 74's build is
+    the offline implementation; plan 57 stays as research and is not built.* No
     plan owned offline use: no service worker, no manifest, no tile cache, no
     cached event data, so the map dies the moment the reader loses signal —
     exactly when a history map is most useful, on a walk or at a site. Plan 57

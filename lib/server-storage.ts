@@ -104,13 +104,67 @@ function attachGroupIds(data: HistoricalEventsData): HistoricalEventsData {
   };
 }
 
+/**
+ * First-publish stamping (plan 73). An event id the store already holds
+ * keeps whatever publishedAt it had — including none — so a correction or
+ * re-publish never becomes "new". A genuinely new id with no valid
+ * publishedAt is stamped now; a caller-supplied valid timestamp is kept
+ * (an explicit backfill assertion, not something we invent).
+ *
+ * This lives in the server layer, not in postgres-storage's insertEvent,
+ * on purpose: scripts/seed-db.ts calls the Postgres upsert directly, so
+ * seeding the curated 44 never stamps them as newly published.
+ */
+function stampFirstPublish(
+  events: HistoricalEvent[],
+  existingPublishedById: Map<string, string | null | undefined>,
+  nowIso: string,
+): HistoricalEvent[] {
+  return events.map((event) => {
+    if (existingPublishedById.has(event.id)) {
+      return { ...event, publishedAt: existingPublishedById.get(event.id) };
+    }
+    if (event.publishedAt && Number.isFinite(Date.parse(event.publishedAt))) {
+      return event;
+    }
+    return { ...event, publishedAt: nowIso };
+  });
+}
+
+function publishedById(
+  locations: HistoricalLocation[],
+): Map<string, string | null | undefined> {
+  const map = new Map<string, string | null | undefined>();
+  for (const location of locations)
+    for (const event of location.events) map.set(event.id, event.publishedAt);
+  return map;
+}
+
 export async function readData(): Promise<HistoricalEventsData> {
   return (await usePostgres()) ? pg.readData() : attachGroupIds(readFileData());
 }
 
 export async function writeData(data: HistoricalEventsData): Promise<void> {
-  if (await usePostgres()) return pg.writeData(data);
-  writeFileData(data);
+  const nowIso = new Date().toISOString();
+  if (await usePostgres()) {
+    // Existing rows are ON CONFLICT DO NOTHING in Postgres, so their
+    // first-publish stamp survives; only new ids take the stamp below.
+    return pg.writeData({
+      ...data,
+      locations: data.locations.map((loc) => ({
+        ...loc,
+        events: stampFirstPublish(loc.events, new Map(), nowIso),
+      })),
+    });
+  }
+  const existing = publishedById(readFileData().locations);
+  writeFileData({
+    ...data,
+    locations: data.locations.map((loc) => ({
+      ...loc,
+      events: stampFirstPublish(loc.events, existing, nowIso),
+    })),
+  });
 }
 
 export async function getLocations(): Promise<HistoricalLocation[]> {
@@ -124,14 +178,28 @@ export async function getLocation(
 }
 
 export async function upsertLocation(loc: HistoricalLocation): Promise<void> {
-  if (await usePostgres()) return pg.upsertLocation(loc);
+  const nowIso = new Date().toISOString();
+  if (await usePostgres()) {
+    return pg.upsertLocation({
+      ...loc,
+      events: stampFirstPublish(loc.events, new Map(), nowIso),
+    });
+  }
 
   const data = readFileData();
+  const stamped: HistoricalLocation = {
+    ...loc,
+    events: stampFirstPublish(
+      loc.events,
+      publishedById(data.locations),
+      nowIso,
+    ),
+  };
   const idx = data.locations.findIndex((l) => l.id === loc.id);
   if (idx >= 0) {
-    data.locations[idx] = loc;
+    data.locations[idx] = stamped;
   } else {
-    data.locations.push(loc);
+    data.locations.push(stamped);
   }
   writeFileData(data);
 }
@@ -211,14 +279,24 @@ export async function addEventsToLocation(
   locationId: string,
   events: HistoricalEvent[],
 ): Promise<HistoricalLocation | null> {
-  if (await usePostgres()) return pg.addEventsToLocation(locationId, events);
+  const nowIso = new Date().toISOString();
+  if (await usePostgres()) {
+    return pg.addEventsToLocation(
+      locationId,
+      stampFirstPublish(events, new Map(), nowIso),
+    );
+  }
 
   const data = readFileData();
   const loc = data.locations.find((l) => l.id === locationId);
   if (!loc) return null;
 
   const existingIds = new Set(loc.events.map((e) => e.id));
-  const newEvents = events.filter((e) => !existingIds.has(e.id));
+  const newEvents = stampFirstPublish(
+    events.filter((e) => !existingIds.has(e.id)),
+    publishedById(data.locations),
+    nowIso,
+  );
   loc.events = [...loc.events, ...newEvents];
   writeFileData(data);
   return loc;
