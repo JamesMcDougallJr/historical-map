@@ -137,7 +137,10 @@ export function formatDateShort(isoDate: string): string {
  * @returns Year as string
  */
 export function getYear(isoDate: string): string {
-  return isoDate.split("-")[0] ?? isoDate;
+  // Keep the sign: a BCE date ("-0490-09-12") split on "-" gave "", so every
+  // BCE event landed in one unlabeled popup tab and fell out of the timeline.
+  const match = /^[+-]?\d+/.exec(isoDate);
+  return match ? match[0] : (isoDate.split("-")[0] ?? isoDate);
 }
 
 /**
@@ -146,10 +149,19 @@ export function getYear(isoDate: string): string {
  * @returns Sorted array (earliest first)
  */
 export function sortByDate<T extends { date: string }>(events: T[]): T[] {
+  // Compare the signed year first, then the rest of the string. `new Date`
+  // reads "-0490-09-12" as 490 CE, so BCE events sorted among the CE ones.
   return [...events].sort((a, b) => {
-    const dateA = new Date(a.date).getTime();
-    const dateB = new Date(b.date).getTime();
-    return dateA - dateB;
+    const yearA = Number(getYear(a.date));
+    const yearB = Number(getYear(b.date));
+    if (yearA !== yearB) {
+      if (Number.isNaN(yearA)) return 1;
+      if (Number.isNaN(yearB)) return -1;
+      return yearA - yearB;
+    }
+    const restA = a.date.slice(getYear(a.date).length);
+    const restB = b.date.slice(getYear(b.date).length);
+    return restA < restB ? -1 : restA > restB ? 1 : 0;
   });
 }
 
