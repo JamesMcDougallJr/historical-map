@@ -7,7 +7,9 @@ import type { EventGroup, EventLayer, HistoricalLocation } from "./types";
 import { getLocations, saveEventsData } from "./utils/storage";
 import type { HistoricalEventsData } from "./types";
 import { MapView } from "./components/MapView";
+import { SearchAutocomplete } from "./components/SearchAutocomplete";
 import { eventLayersFromSources, getEventLayers } from "./utils/event-layers";
+import { fetchAccess } from "./utils/access";
 // Plan 79 (first-visit onboarding): additive overlay + smart default.
 // Kept as its own block so plan 68's search overlay merges cleanly.
 import { OnboardingOverlay } from "./components/Onboarding";
@@ -41,18 +43,23 @@ function MapContent(): JSX.Element {
 
   useEffect(() => {
     let cancelled = false;
-    mapClient
-      .getSources()
-      .then((sources) => {
+    // Live tiles only for full access; see lib/auth/access.ts.
+    const liveTiles = fetchAccess().then((access) => access.fullAccess);
+    Promise.all([mapClient.getSources(), liveTiles])
+      .then(([sources, live]) => {
         if (cancelled) return;
+        const options = { liveTiles: live };
         setEventLayers(
-          sources.length ? eventLayersFromSources(sources) : getEventLayers(),
+          sources.length
+            ? eventLayersFromSources(sources, options)
+            : getEventLayers(options),
         );
       })
-      .catch(() => {
+      .catch(async () => {
         // Fall back to the static registry rather than rendering no layers at
         // all — the deployed demo has no database to list sources from.
-        if (!cancelled) setEventLayers(getEventLayers());
+        const live = await liveTiles;
+        if (!cancelled) setEventLayers(getEventLayers({ liveTiles: live }));
       });
     return () => {
       cancelled = true;
@@ -204,6 +211,11 @@ function MapContent(): JSX.Element {
         smartDefault={smartDefault}
         eventOpenedTick={eventOpenedTick}
       />
+      {/* Plan 68 search box: overlays the map's top-left; MapView's own
+          controls sit top-right, so the two never collide. */}
+      <div className="absolute left-4 top-4 z-20 w-[min(24rem,calc(100vw-2rem))]">
+        <SearchAutocomplete />
+      </div>
     </div>
   );
 }

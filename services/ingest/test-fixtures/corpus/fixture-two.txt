@@ -23,3 +23,12 @@ PLACE: Fixture Village
 TITLE: The Church Dedicated
 DATE: 1870-02-05
 PLACE: Fixture Village
+
+TITLE: Town Charter Signed.
+DATE: 1855-06-01
+PLACE: Fixture Town
+
+TITLE: Floodwaters Cover the Valley
+DATE: 1862-03-03
+PLACE: Fixture Town
+EXTERNAL: wikidata q90001

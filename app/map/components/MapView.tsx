@@ -37,8 +37,13 @@ import type {
   HistoricalLocation,
   HistoricalOverlay,
 } from "../types";
-import { DEFAULT_OVERLAYS } from "../utils/overlays";
+import {
+  DEFAULT_OVERLAYS,
+  mergeReorderedSubset,
+  overlayInRange,
+} from "../utils/overlays";
 import { getEventLayers, mvtQueryString } from "../utils/event-layers";
+import { setFeatureCursor } from "../utils/map-cursor";
 import {
   GROUP_CONNECTIVE_THRESHOLD_KM,
   maxPairwiseDistanceKm,
@@ -61,6 +66,16 @@ import {
   type MapProgress,
 } from "../utils/storage";
 import { getYear } from "../utils/date-utils";
+import { CiteThisView } from "../../components/citable/CiteThisView";
+import {
+  mapViewSpec,
+  type QueryFilters,
+} from "../../../lib/citable-query-spec";
+import {
+  clampRange,
+  pinYearSpan,
+  timelineBounds,
+} from "../utils/timeline-bounds";
 import type BaseLayer from "ol/layer/Base";
 import type { FeatureLike } from "ol/Feature";
 // Positions OL's controls, overlays and attribution. Imported here rather than
@@ -402,10 +417,31 @@ export function MapView({
   const [overlayLoadingState, setOverlayLoadingState] = useState<
     Record<string, boolean>
   >({});
-  const [timelineRange, setTimelineRange] = useState<[number, number]>([
-    1776, 2020,
-  ]);
+  // null until the user moves a thumb: the range then follows the full span,
+  // so switching the timeline on hides nothing by itself.
+  const [chosenTimelineRange, setTimelineRange] = useState<
+    [number, number] | null
+  >(null);
   const [isTimelineEnabled, setIsTimelineEnabled] = useState(false);
+  // Year span of the pins actually drawn; see recountPins.
+  const [eventYearSpan, setEventYearSpan] = useState<[number, number] | null>(
+    null,
+  );
+  const [minYear, maxYear] = useMemo(
+    () =>
+      timelineBounds(
+        overlays.map((o) => o.yearRange),
+        eventYearSpan,
+      ),
+    [overlays, eventYearSpan],
+  );
+  // Memoised on primitives: the MVT branch of the timeline effect refreshes
+  // every tile source whenever this changes identity.
+  const timelineRange = useMemo(
+    () =>
+      clampRange(chosenTimelineRange ?? [minYear, maxYear], [minYear, maxYear]),
+    [chosenTimelineRange, minYear, maxYear],
+  );
   const [progress, setProgress] = useState<MapProgress>(() => getProgress());
 
   /**
@@ -573,13 +609,30 @@ export function MapView({
     const recountPins = () => {
       let locationCount = serverTotals.locations;
       let eventCount = serverTotals.events;
+      const pins: {
+        minYear: unknown;
+        maxYear: unknown;
+        eventCount: unknown;
+      }[] = [];
       for (const source of countableSources) {
         for (const feature of source.getFeatures()) {
           locationCount += 1;
           eventCount += (feature.get("event_count") as number) ?? 0;
+          pins.push({
+            minYear: feature.get("min_year"),
+            maxYear: feature.get("max_year"),
+            eventCount: feature.get("event_count"),
+          });
         }
       }
       setPinStats({ locations: locationCount, events: eventCount });
+      const span = pinYearSpan(pins);
+      // Keep the old tuple when nothing changed, so the bounds don't re-render.
+      setEventYearSpan((prev) =>
+        prev && span && prev[0] === span[0] && prev[1] === span[1]
+          ? prev
+          : span,
+      );
     };
 
     countableSources.forEach((s) => s.on("change", recountPins));
@@ -718,7 +771,11 @@ export function MapView({
     popupEl.addEventListener("mouseleave", onPopupLeave);
 
     map.on("pointermove", (evt) => {
-      if (evt.dragging) return;
+      if (evt.dragging) {
+        // Panning: the grab hand (global.css), even if a pin is under the pointer.
+        setFeatureCursor(map, false);
+        return;
+      }
       // Browsing inside the popup — leave it alone until the pointer exits it.
       if (isPopupHoveredRef.current) return;
 
@@ -733,7 +790,7 @@ export function MapView({
       });
 
       if (isPinnedRef.current) {
-        map.getTargetElement().style.cursor = feature ? "pointer" : "";
+        setFeatureCursor(map, Boolean(feature));
         return;
       }
 
@@ -743,13 +800,13 @@ export function MapView({
           hoveredLocationIdRef.current = locationData.id;
           void openPopup(locationData, false);
         }
-        map.getTargetElement().style.cursor = "pointer";
+        setFeatureCursor(map, true);
       } else {
         hoverTimeoutRef.current = setTimeout(() => {
           setHoveredLocation(null);
           overlay.setPosition(undefined);
         }, 300);
-        map.getTargetElement().style.cursor = "";
+        setFeatureCursor(map, false);
       }
     });
 
@@ -1275,11 +1332,15 @@ export function MapView({
 
   const handleReorderOverlays = useCallback(
     (reorderedOverlays: HistoricalOverlay[]) => {
-      setOverlays(reorderedOverlays);
+      // The list may show only the overlays inside the timeline's years, so
+      // the drag reorders a subset. Merge it back, or the hidden overlays
+      // would be dropped from state.
+      const merged = mergeReorderedSubset(overlays, reorderedOverlays);
+      setOverlays(merged);
       const map = mapRef.current;
       if (!map) return;
       const layers = map.getLayers();
-      reorderedOverlays.forEach((overlay) => {
+      merged.forEach((overlay) => {
         const layer = overlayLayersRef.current.get(overlay.id);
         if (layer && overlay.enabled) {
           layers.remove(layer);
@@ -1294,19 +1355,25 @@ export function MapView({
         }
       });
     },
-    [],
+    [overlays],
   );
 
-  const minYear = Math.min(...overlays.map((o) => o.yearRange[0]));
-  const maxYear = Math.max(...overlays.map((o) => o.yearRange[1]));
-
   const filteredOverlays = isTimelineEnabled
-    ? overlays.filter(
-        (o) =>
-          o.yearRange[1] >= timelineRange[0] &&
-          o.yearRange[0] <= timelineRange[1],
-      )
+    ? overlays.filter((o) => overlayInRange(o, timelineRange))
     : overlays;
+
+  // The layer list hides overlays outside the timeline's years, so hide their
+  // map layers too. Otherwise an enabled overlay stays drawn with no toggle in
+  // the list to turn it off.
+  useEffect(() => {
+    for (const overlay of overlays) {
+      const layer = overlayLayersRef.current.get(overlay.id);
+      if (!layer) continue;
+      layer.setVisible(
+        !isTimelineEnabled || overlayInRange(overlay, timelineRange),
+      );
+    }
+  }, [overlays, isTimelineEnabled, timelineRange]);
 
   return (
     <div className="relative h-full w-full">
@@ -1325,6 +1392,50 @@ export function MapView({
           points={progress.points}
           acknowledged={progress.acknowledgedEventIds.length}
           total={totalEvents}
+        />
+        {/* Cite this view (plan 76): the spec is read at click time from
+            the live viewport, timeline, group and enabled source layers,
+            then executed and stored server-side against the published
+            dataset. Locally imported pins are not part of the published
+            set and so are not part of the citation. */}
+        <CiteThisView
+          getSpec={() => {
+            const filters: QueryFilters = {};
+            const map = mapRef.current;
+            const size = map?.getSize();
+            if (map && size) {
+              const extent = map.getView().calculateExtent(size);
+              const minCorner = toLonLat([extent[0]!, extent[1]!]);
+              const maxCorner = toLonLat([extent[2]!, extent[3]!]);
+              filters.bbox = [
+                Math.max(-180, minCorner[0]!),
+                Math.max(-90, minCorner[1]!),
+                Math.min(180, maxCorner[0]!),
+                Math.min(90, maxCorner[1]!),
+              ];
+            }
+            if (isTimelineEnabled) {
+              filters.fromYear = timelineRange[0];
+              filters.toYear = timelineRange[1];
+            }
+            if (selectedGroupId) {
+              filters.groupId = selectedGroupId;
+              filters.includeDescendants = true;
+            }
+            const sourceIds = eventLayers
+              .filter((layer) => layer.enabled && layer.sourceIds?.length)
+              .flatMap((layer) => layer.sourceIds ?? []);
+            const allSourceIds = eventLayers.flatMap(
+              (layer) => layer.sourceIds ?? [],
+            );
+            if (
+              sourceIds.length > 0 &&
+              sourceIds.length < allSourceIds.length
+            ) {
+              filters.sourceIds = sourceIds;
+            }
+            return mapViewSpec(filters);
+          }}
         />
         {showNav && (
           <MapMenu

@@ -6,8 +6,12 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getYearsIndex } from "../../lib/year-pages";
+import { getYearsIndex, siteBase } from "../../lib/year-pages";
 import { centuryWindow, type GatedWindow } from "../../lib/years";
+import {
+  collectionPageJsonLd,
+  serializeJsonLd,
+} from "../../lib/discoverability";
 // Plan 79: teaching empty state + opt-in tour affordance.
 import { EmptyState } from "../components/empty-state";
 import { TakeTheTourButton } from "../components/take-the-tour";
@@ -48,8 +52,26 @@ export default async function YearsIndexPage(): Promise<JSX.Element> {
     yearsByCentury.set(century.label, list);
   }
 
+  // Plan 67: CollectionPage over exactly the gated pages listed below.
+  const jsonLd = collectionPageJsonLd({
+    name: "Years",
+    url: `${siteBase()}/years`,
+    description:
+      "Every year page on the Historical Map, grouped by century, with decade, century and millennium rollups.",
+    items: [
+      ...index.years,
+      ...index.decades,
+      ...index.centuries,
+      ...index.millennia,
+    ].map(({ window: win }) => ({ name: win.label })),
+  });
+
   return (
     <main className="mx-auto max-w-4xl px-4 py-10">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      />
       <h1 className="text-4xl font-bold tracking-tight">Years</h1>
       <p className="mt-2 text-slate-500 dark:text-slate-400">
         A front door for every year the map covers. A year gets a page once
