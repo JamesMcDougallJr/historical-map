@@ -33,6 +33,16 @@ item; note your branch in the item when you start so two agents don't collide.
   PR #20 (search) and PR #12 (event sequences) still open; zero open issues.
 - Stack 66-80 landed (2026-12-21, plan 81): plans 66-71 and 73-80 merged to main and live on Vercel; plan 72 (webhooks) deferred, branch kept. Stand-ins left on main carry dated TODOs naming plan 77 (plan 76 fingerprint). Not yet in the segmented sitemaps: /near and /calendars. The plan 81 freeze on new surface plans holds until James lifts it.
 
+- Dec 21 follow-through on main: BCE dates fixed end to end (PRs #54-#58,
+  #61-#63: Postgres BC storage, signed-year compare in `lib/years.ts`,
+  popup grouping, timeline labels - astronomical numbering, no year 0
+  shown), map rebuilds keep overlays/home/group lines (#60), middleware
+  429 is JSON so rate limits stop reading as lost connections (#59),
+  and CI now runs the type check plus all 14 `scripts/verify-*.ts` on
+  every PR and push to main (#55). Plan 36's geoparsing refinement
+  (WHG reconcile contract) is on main. Plan 83 (auth and preview
+  gating) is queued for the weekly batched push; see step 58.
+
 ## Bug fixes (triage first)
 
 1. **Real-backend E2E suite red on main.** Observed Oct 19: the mocked E2E suite
@@ -728,6 +738,29 @@ item; note your branch in the item when you start so two agents don't collide.
     blocker, and not launchable on today's 44-event, one-source corpus -
     corpus breadth is the quality prerequisite.
 
+58. **Auth and preview gating: login for the map, preview events for
+    everyone else (plan 83).** James decided Dec 20, 2026: auth is
+    coming soon and everything other than some preview events will
+    be gated by login. That reverses the public, no-accounts
+    assumption under plans 38, 52, 53, 55, 56, 59, 61, 62, 66, 67,
+    70, 72, 76, 79 and 80, so plan 83 reconciles each surface into
+    preview, gated, or exempt token-scoped, with preview as a
+    property of content enforced in the query layer (never page
+    hiding over an unfiltered API), a stratified 200-500 event
+    preview set shown in full and carrying all SEO since gated
+    pages are not indexable, stub treatment for gated front-door
+    pages, shared links and citations, canned demo answers instead
+    of anonymous /ask model spend, scoped revocable tokens for
+    feeds, embeds, API keys, share grants and classroom lesson
+    links, accounts as the owner identity replacing plan 52/61
+    anonymous tokens with claim-on-signup migration, per-account
+    quotas and spend ceilings, and Auth0 (chosen Dec 20, PR #39)
+    recommended over Clerk, Supabase Auth and Cognito. Answers
+    question 153: /ask is login-gated. Sequenced auth shell first
+    with the gate off, preview machinery and gating matrix next,
+    gate switched on only after both are green; before public
+    launch, rewrites the plan 45 launch gate, not a pilot blocker.
+
 ## Open questions for James
 
 1. Britannica: coordinate enrichment via Wikidata matching (pins), or
@@ -1199,9 +1232,12 @@ item; note your branch in the item when you start so two agents don't collide.
     three years in four; add a 28 February or 1 March
     occurrence in non-leap years, or leave it absent?
 
-153. Ask launch gating: public /ask from day one under rate limits and a
-     daily spend ceiling, or key-gated / invite-only until cost per
-     question is measured in production (plan 82)?
+153. Ask launch gating: ANSWERED Dec 20, 2026 by James - login-gated.
+     Auth is coming soon and everything other than some preview
+     events will be gated by login (plan 83), so /ask is neither
+     public nor API-key-gated. Per-account quotas and a daily spend
+     ceiling still apply; preview /ask is canned demo answers only,
+     no anonymous model spend.
 154. Ask corpus floor: what minimum corpus (documents, sources, covered
      centuries/regions) makes plan 82 worth launching rather than
      abstaining in public, or launch as soon as plan 14 lands and let
@@ -1209,3 +1245,18 @@ item; note your branch in the item when you start so two agents don't collide.
 155. Ask answer voice: neutral reference (textbook register, attribution
      forward) or tutor (warmer, asks the reader questions back, plan 70
      classroom fit)?
+156. Auth provider (plan 83): ANSWERED Dec 20, 2026 - Auth0,
+     confirmed by James, landed in PR #39 (verified-email
+     allowlist in ALLOWED_EMAILS, login off until Auth0 env vars
+     are set). Auth.js magic-link plus Google was the plan's
+     original recommendation, withdrawn in favour of the landed
+     decision; Clerk and Cognito were the other alternatives.
+157. Preview size and authority (plan 83): 200-500 events or 5-10%
+     of corpus, stratified selection with manual pin/exclude
+     (proposed), or a smaller hand-curated set, or a larger share
+     if conversion data says the gate starves the funnel? Who
+     reviews preview membership changes at each snapshot?
+158. Classroom and age (plan 83): teacher-issued expiring lesson
+     links, no student accounts, 13+ signup floor (proposed), or
+     managed student accounts under a teacher/school admin from
+     the start, with the COPPA and school-privacy obligations?

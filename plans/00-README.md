@@ -710,6 +710,39 @@ working agreement as `~/Code/StateAffairs/plans/00-README.md`.
     bigger feature, not a pilot blocker, and not
     launchable on today's one-source corpus.
 
+74. [83-auth-and-preview-gating.md](./83-auth-and-preview-gating.md) -
+    auth and preview gating: login for the map,
+    preview events for everyone else
+    (2026-12-20, at James's decision, queued
+    for the weekly batched plan push):
+    everything behind login except a preview
+    set of events, answering plan 82 question
+    153 - /ask is login-gated, not public and
+    not API-key-gated. Three tiers (preview,
+    gated, exempt token-scoped) reconciled
+    surface by surface against the plans
+    written for a public no-accounts product:
+    preview is a property of content enforced
+    in the query layer, stratified selection
+    of 200-500 full-content events carrying
+    all discoverability since gated pages are
+    not indexable, stub treatment for gated
+    front-door pages and shared links, canned
+    demo answers instead of anonymous model
+    spend, scoped revocable tokens for feeds,
+    embeds, API keys and classroom lesson
+    links, accounts replacing the plan 52/61
+    anonymous owner tokens with claim-on-
+    signup migration, per-account quotas,
+    Auth0 chosen Dec 20 (PR #39, verified-email
+    allowlist, login off until env vars set) over Auth.js,
+    Clerk, Supabase Auth and Cognito with
+    the provider as James's call. Sequenced
+    auth shell first, gate switched on only
+    after preview machinery and the gating
+    matrix are green; rewrites the plan 45
+    launch gate.
+
 > **Groq cannot embed, and Bedrock is not in the default region.** Groq exposes no embedding
 > models at all, so 12 adds AWS Bedrock alongside it — and the account's configured region
 > (`us-west-1`) carries only one embedding model against us-west-2's five. Both verified

@@ -27,7 +27,8 @@ sets), [58-confidence-provenance-display.md](./58-confidence-provenance-display.
 [65-topic-hub-pages.md](./65-topic-hub-pages.md),
 [66-year-pages.md](./66-year-pages.md) (the "ask about this" entry points),
 [70-classroom-and-educator-mode.md](./70-classroom-and-educator-mode.md)
-(reading level, no student accounts), [76-citable-queries.md](./76-citable-queries.md)
+(reading level, no student accounts), [83-auth-and-preview-gating.md](./83-auth-and-preview-gating.md)
+(login gating, resolves question 153), [76-citable-queries.md](./76-citable-queries.md)
 (stored-query permalink pattern), [81-landing-the-66-80-stack.md](./81-landing-the-66-80-stack.md)
 (the freeze this plan was explicitly requested during, and the sequencing it
 does not override).
@@ -274,17 +275,25 @@ adds what conversation needs:
 
 ## Safety, cost, and abuse
 
-`/api/ask` is the most expensive public endpoint this product will ever
-ship: unauthenticated, model-backed, streaming. Plan 14's warning and
-plan 43's machinery are the floor, not the ceiling:
+`/api/ask` is the most expensive endpoint this product will ever
+ship: model-backed and streaming. Launch gating is settled
+(question 153, answered Dec 20, 2026): `/ask` is login-gated like
+everything else under plan 83, not public and not API-key-gated.
+Anonymous readers get canned demo answers against preview events
+only, never a live model call. Plan 14's warning and plan 43's
+machinery are the floor, not the ceiling:
 
-- **Rate limits and budgets.** Per-IP sliding window (existing
-  `middleware.ts` pattern), per-conversation turn cap, a global daily
-  spend ceiling wired to the plan 34 LLM cost ledger with alerting, and a
-  kill switch that degrades `/ask` to search + starter questions rather
-  than erroring. When a key is configured, plan 14's rule holds: the
-  endpoint requires it. Launch gating (public vs key-gated) is open
-  question 153.
+- **Rate limits and budgets.** Per-account quota (questions per day
+  and spend ceiling per account, plan 83) as the primary limit,
+  per-IP sliding window (existing `middleware.ts` pattern) as the
+  outer ring, per-conversation turn cap, a global daily spend
+  ceiling wired to the plan 34 LLM cost ledger with alerting, and a
+  kill switch that degrades `/ask` to search + starter questions
+  rather than erroring. Login-gating (question 153, answered
+  Dec 20, 2026) replaces plan 14's key-when-configured rule for
+  this endpoint: a session is required, an API key does not
+  substitute, and new accounts start on plan 83's conservative
+  quota tier until verified.
 - **Caching (plan 14 open question 3, settled yes).** First turns with
   identical (rewritten question, scope filters, corpus version) are
   cacheable and served as stored structured answers, re-validated against
@@ -387,10 +396,12 @@ code and claims no branch.
 
 ## Open questions
 
-153. Launch gating: public `/ask` from day one under rate limits and a
-     daily spend ceiling, or key-gated / invite-only until cost per
-     question is measured in production? Plan 14 leans key-when-configured;
-     a public launch is the better demo and the bigger bill risk.
+153. Launch gating: ANSWERED Dec 20, 2026 by James - login-gated.
+     Auth is coming soon and everything other than some preview
+     events will be gated by login (plan 83), so `/ask` is neither
+     public nor key-gated. Per-account quotas and the daily spend
+     ceiling above still apply, and preview `/ask` is canned demo
+     answers only.
 154. Corpus floor: what minimum corpus (documents, sources, covered
      centuries/regions) makes this worth launching rather than
      abstaining in public - for example, the plan 26 pilot published plus
