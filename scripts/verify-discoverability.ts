@@ -21,6 +21,7 @@ import {
   entriesForSegment,
   findOrphans,
   frontDoorLinkGraph,
+  STATIC_PATHS,
   personJsonLd,
   placeJsonLd,
   reachableDepths,
@@ -75,9 +76,9 @@ eq(
   "static,events,people,places,topics,years,rollups,on-this-day",
 );
 eq(
-  "static lists /map and /years, never the redirecting home page",
+  "static lists /map, /years, /near and /calendars, never the redirecting home page",
   entriesForFamily("static", synthetic).map((e) => e.path).join(","),
-  "/map,/years",
+  "/map,/years,/near,/calendars",
 );
 eq(
   "years lists only the gated year",
@@ -339,7 +340,7 @@ check(
 check(
   "no sitemap path is a thin window below the gate",
   sitemapPaths.every(
-    (p) => p === "/map" || p === "/years" || gatedPaths.includes(p),
+    (p) => STATIC_PATHS.includes(p) || gatedPaths.includes(p),
   ),
 );
 check(
@@ -393,6 +394,11 @@ const depths = reachableDepths(graph, "/", resolveRedirect);
 check(
   "the years index is reachable from the map link",
   (depths.get("/years") ?? Infinity) <= 2,
+);
+check(
+  "/near and /calendars are linked from the years index",
+  (depths.get("/near") ?? Infinity) <= 3 &&
+    (depths.get("/calendars") ?? Infinity) <= 3,
 );
 
 if (failures > 0) {

@@ -149,6 +149,12 @@ export default async function YearsIndexPage(): Promise<JSX.Element> {
         <Link href="/map" className="underline">
           Map
         </Link>
+        <Link href="/near" className="underline">
+          Events near me
+        </Link>
+        <Link href="/calendars" className="underline">
+          Calendar feeds
+        </Link>
         <TakeTheTourButton />
       </nav>
 
