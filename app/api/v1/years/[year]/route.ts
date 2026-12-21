@@ -11,6 +11,7 @@ import { NextResponse } from "next/server";
 import { getTimePageData } from "../../../../../lib/year-pages";
 import { parseYearSlug, yearWindow } from "../../../../../lib/years";
 import { formatDate } from "../../../../map/utils/date-utils";
+import { convertDateAll } from "../../../../../lib/calendars";
 
 export async function GET(
   _request: Request,
@@ -47,6 +48,14 @@ export async function GET(
       entry.event.datePrecision,
       entry.event.dateText,
     ),
+    // Plan 75: the source calendar and its verbatim date, plus the same
+    // day read through the Hijri, Hebrew, and Chinese lunar calendars at
+    // the precision the source supports. A consumer can show the
+    // original date without re-deriving the conversion.
+    sourceCalendar: entry.event.sourceCalendar ?? "gregorian",
+    sourceDateString: entry.event.sourceDateString ?? null,
+    conversionMethod: entry.event.conversionMethod ?? "none",
+    calendars: convertDateAll(entry.event.date, entry.event.datePrecision),
     description: entry.event.description,
     location: {
       id: entry.location.id,

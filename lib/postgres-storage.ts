@@ -10,12 +10,14 @@
 
 import postgres from "postgres";
 import type {
+  ConversionMethod,
   DatePrecision,
   EventGroup,
   EventSource,
   HistoricalEventsData,
   HistoricalEvent,
   HistoricalLocation,
+  SourceCalendar,
 } from "../app/map/types";
 import type { EventQuery } from "../app/map/utils/event-query";
 
@@ -49,6 +51,9 @@ interface EventRow {
   tags: string[] | null;
   date_precision: DatePrecision | null;
   date_text: string | null;
+  source_calendar: SourceCalendar | null;
+  source_date_string: string | null;
+  conversion_method: ConversionMethod | null;
   document_id: string | null;
   anchor: string | null;
   published_at: Date | string | null;
@@ -108,6 +113,12 @@ export function ensureSchema(): Promise<void> {
     // having run first.
     await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS date_precision text`;
     await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS date_text text`;
+    // Plan 75: the calendar the source dated the event in, its verbatim
+    // date string, and how that was converted to the stored Gregorian
+    // day. Null on every pre-existing row, which reads as Gregorian.
+    await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS source_calendar text`;
+    await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS source_date_string text`;
+    await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS conversion_method text`;
     await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS document_id uuid`;
     await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS anchor text`;
     await db`CREATE INDEX IF NOT EXISTS events_document_id_idx ON events (document_id)`;
@@ -171,6 +182,9 @@ function toEvent(row: EventRow, groupIds?: string[]): HistoricalEvent {
   // real one, and a year-only event renders as "January 1".
   if (row.date_precision) event.datePrecision = row.date_precision;
   if (row.date_text) event.dateText = row.date_text;
+  if (row.source_calendar) event.sourceCalendar = row.source_calendar;
+  if (row.source_date_string) event.sourceDateString = row.source_date_string;
+  if (row.conversion_method) event.conversionMethod = row.conversion_method;
   // Both needed to build the "view source" link: which document, and which
   // page of it. `document_id` has existed since publish started writing it;
   // it was never selected here, so it never reached the client either.
@@ -371,11 +385,12 @@ async function insertEvent(
   e: HistoricalEvent,
 ): Promise<void> {
   await sql()`
-    INSERT INTO events (id, location_id, source_id, title, date, description, image_url, source, tags, date_precision, date_text, published_at)
+    INSERT INTO events (id, location_id, source_id, title, date, description, image_url, source, tags, date_precision, date_text, source_calendar, source_date_string, conversion_method, published_at)
     VALUES (${e.id}, ${locationId}, ${e.sourceId ?? null}, ${e.title}, ${e.date},
             ${e.description}, ${e.imageUrl ?? null}, ${e.source ?? null},
             ${e.tags ?? null}, ${e.datePrecision ?? null}, ${e.dateText ?? null},
-            ${e.publishedAt ?? null})
+            ${e.sourceCalendar ?? null}, ${e.sourceDateString ?? null},
+            ${e.conversionMethod ?? null}, ${e.publishedAt ?? null})
     ON CONFLICT (id) DO NOTHING`;
 }
 
@@ -416,6 +431,9 @@ export async function updateEvent(
       | "description"
       | "datePrecision"
       | "dateText"
+      | "sourceCalendar"
+      | "sourceDateString"
+      | "conversionMethod"
       | "source"
       | "sourceId"
       | "tags"
@@ -431,6 +449,9 @@ export async function updateEvent(
         description = COALESCE(${patch.description ?? null}, description),
         date_precision = COALESCE(${patch.datePrecision ?? null}, date_precision),
         date_text = COALESCE(${patch.dateText ?? null}, date_text),
+        source_calendar = COALESCE(${patch.sourceCalendar ?? null}, source_calendar),
+        source_date_string = COALESCE(${patch.sourceDateString ?? null}, source_date_string),
+        conversion_method = COALESCE(${patch.conversionMethod ?? null}, conversion_method),
         source = COALESCE(${patch.source ?? null}, source),
         source_id = COALESCE(${patch.sourceId ?? null}, source_id),
         tags = COALESCE(${patch.tags ?? null}, tags),
