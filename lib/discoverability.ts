@@ -119,9 +119,23 @@ function entry(
 }
 
 /**
+ * The indexable pages with no data gate: the map, the years index, and the
+ * two utility pages that are meant to be found (plan 71 /near, plan 80
+ * /calendars). /new, /search, /compare, /classroom and /q are noindex and
+ * stay out. The years index links to /near and /calendars, so the link
+ * graph below reaches them; the sitemap is never the only route.
+ */
+export const STATIC_PATHS: readonly string[] = [
+  "/map",
+  "/years",
+  "/near",
+  "/calendars",
+];
+
+/**
  * The entries for one family. Only pages that exist and clear their gate:
- * static is /map and the /years index ("/" redirects to /map and a sitemap
- * never lists a redirect), years and rollups come straight from
+ * static is STATIC_PATHS ("/" redirects to /map and a sitemap never lists
+ * a redirect), years and rollups come straight from
  * gatedWindows, and unbuilt families are empty.
  */
 export function entriesForFamily(
@@ -132,7 +146,7 @@ export function entriesForFamily(
   const lastModified = input.dataLastUpdated;
   switch (family) {
     case "static":
-      return ["/map", "/years"].map((path) => entry(spec, path, lastModified));
+      return STATIC_PATHS.map((path) => entry(spec, path, lastModified));
     case "years":
       return input.years.map(({ window: win }) =>
         entry(spec, win.href, lastModified),
@@ -477,7 +491,8 @@ export function timePageLinks(win: TimeWindow): string[] {
  * The front-door link graph as rendered today: home redirects to the map,
  * the map links to the years index (server-rendered in app/map/layout.tsx,
  * so it is in the raw HTML a first-wave crawl reads), the index links to
- * every gated window, and each gated window links per timePageLinks.
+ * every gated window and, in its footer, to /near and /calendars, and each
+ * gated window links per timePageLinks.
  */
 export function frontDoorLinkGraph(
   input: DiscoverabilityInput,
@@ -491,7 +506,14 @@ export function frontDoorLinkGraph(
   const graph = new Map<string, string[]>();
   graph.set("/", ["/map"]);
   graph.set("/map", ["/years"]);
-  graph.set("/years", ["/map", ...gated.map(({ window: win }) => win.href)]);
+  graph.set("/years", [
+    "/map",
+    "/near",
+    "/calendars",
+    ...gated.map(({ window: win }) => win.href),
+  ]);
+  graph.set("/near", ["/map", "/years"]);
+  graph.set("/calendars", ["/map", "/years"]);
   for (const { window: win } of gated) {
     graph.set(win.href, timePageLinks(win));
   }
