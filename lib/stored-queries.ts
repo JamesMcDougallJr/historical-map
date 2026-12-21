@@ -40,6 +40,7 @@ import {
 } from "./citable-queries";
 import { readData, searchEvents } from "./server-storage";
 import * as pg from "./postgres-storage";
+import { usePostgres as requestUsesDatabase } from "./storage-backend";
 
 export type { DriftReport, ResultEntry, StoredQueryRecord };
 
@@ -47,8 +48,48 @@ const FILE_PATH =
   process.env["STORED_QUERIES_PATH"] ??
   path.resolve("data/stored-queries.json");
 
+// Where a stored record lives is decided by the environment alone: a
+// citation minted into the database must resolve for every reader, signed
+// in or not, and reading one row by id is cheap. Who may mint, and whose
+// live results a record is compared against, follow the reader's tier
+// (citationAccess below), because minting writes to the database and
+// re-running a question reads the full dataset.
 function usePostgres(): boolean {
   return Boolean(process.env["POSTGRES_URL"]);
+}
+
+export interface CitationAccess {
+  /** This request may store a new citation. */
+  canMint: boolean;
+  /** This request's live results come from the store the records live in,
+   * so drift and current results mean something. */
+  liveMatchesStore: boolean;
+}
+
+/**
+ * Tier rules for citable queries. With a database, only a request the
+ * database serves (signed in, or auth not configured) may mint or compare;
+ * a free-preview reader still sees the cited record. Without one, the file
+ * store is a local-dev convenience: Vercel does not keep files a function
+ * writes, so a deployed preview refuses to mint rather than hand out a
+ * permalink that 404s on the next request.
+ */
+export async function citationAccess(): Promise<CitationAccess> {
+  if (usePostgres()) {
+    const dbTier = await requestUsesDatabase();
+    return { canMint: dbTier, liveMatchesStore: dbTier };
+  }
+  return { canMint: !process.env["VERCEL"], liveMatchesStore: true };
+}
+
+export class MintUnavailableError extends Error {
+  constructor() {
+    super(
+      "Permanent citation links are stored in the database, which comes " +
+        "with a signed-in account. The free preview can show this view but " +
+        "cannot store a citation for it.",
+    );
+  }
 }
 
 // ── Execution ───────────────────────────────────────────────────────────────
@@ -240,6 +281,7 @@ export async function mintStoredQuery(
   now = new Date(),
 ): Promise<StoredQueryRecord> {
   const spec = canonicalSpec(rawSpec);
+  if (!(await citationAccess()).canMint) throw new MintUnavailableError();
   const ipHash = creatorIpHash(ip);
   const cap = await mintCapStatus(ipHash, now);
   if (!cap.allowed) throw new MintCapError(cap);
@@ -286,9 +328,10 @@ export interface Verification {
   /**
    * Stored-record integrity: re-hashing the stored entries reproduces the
    * stored hash. This proves the record was not altered after minting.
-   * It is NOT the plan's as-of re-execution: that needs plan 37 version
-   * rows (plan 77, in flight), and until they exist no code here pretends
-   * to re-run the question against the past.
+   * It is NOT the plan's as-of re-execution against plan 77's version
+   * rows, which is not wired yet (TODO 2026-12-21, plan 77: rebuild each
+   * cited event from its version row as of executedAt), so no code here
+   * pretends to re-run the question against the past.
    */
   recordIntegrityOk: boolean;
   /** Live re-execution compared with the cited entries. */

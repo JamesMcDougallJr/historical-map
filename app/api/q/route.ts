@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { SpecError } from "../../../lib/citable-query-spec";
 import {
   MintCapError,
+  MintUnavailableError,
   mintStoredQuery,
 } from "../../../lib/stored-queries";
 
@@ -82,6 +83,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
             ),
           },
         },
+      );
+    }
+    if (err instanceof MintUnavailableError) {
+      return NextResponse.json(
+        { error: "sign_in_required", message: err.message },
+        { status: 403 },
       );
     }
     if (err instanceof SpecError) {

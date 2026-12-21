@@ -11,6 +11,7 @@
 import { NextResponse } from "next/server";
 import { describeSpec } from "../../../../../lib/citable-query-spec";
 import {
+  citationAccess,
   getStoredQuery,
   verifyStoredQuery,
 } from "../../../../../lib/stored-queries";
@@ -50,12 +51,19 @@ export async function GET(
   // ?verify=1 adds the live drift report. As-of re-execution against
   // version rows is not claimed until plan 37/77 lands; recordIntegrityOk
   // is the stored-record hash check, labelled as what it is.
-  if (url.searchParams.get("verify") === "1") {
+  const wantsVerify = url.searchParams.get("verify") === "1";
+  if (wantsVerify && !(await citationAccess()).liveMatchesStore) {
+    body["verification"] = {
+      unavailable: "sign_in_required",
+      message:
+        "Verifying re-runs this question against the full dataset, which comes with a signed-in account or an API key.",
+    };
+  } else if (wantsVerify) {
     const verification = await verifyStoredQuery(record);
     body["verification"] = {
       verifiedAt: verification.verifiedAt,
       recordIntegrityOk: verification.recordIntegrityOk,
-      asOfReexecution: "unavailable: no version-row store yet (plans 37/77)",
+      asOfReexecution: "unavailable: replay from plan 77 version rows is not wired yet (TODO 2026-12-21)",
       drift: {
         unchanged: verification.drift.unchanged,
         added: verification.drift.added,

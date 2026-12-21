@@ -8,15 +8,22 @@
 // parameterized views (stated in plan 76's Done when). Plan 67 owns the
 // sitemap segments; this route must never appear in any of them.
 //
-// Verify now honesty: plan 37 version rows do not exist yet (plan 77 in
-// flight), so there is no as-of re-execution to run. The page checks the
+// Verify now honesty: plan 77's version rows exist, but re-running the
+// question as of the citation date from them is not wired yet (TODO
+// 2026-12-21, plan 77), so there is no as-of re-execution to run. The page checks the
 // stored record's own hash (integrity) and re-executes live (drift), and
 // says exactly that. It never claims the past was re-run.
+//
+// Tiers: the cited record shows to everyone. Live results and Verify now
+// run only where this reader's data is the dataset the record was minted
+// on; a free-preview reader of a database citation sees the cited set and
+// a note that comparing needs a signed-in account.
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { describeSpec } from "../../../lib/citable-query-spec";
 import {
+  citationAccess,
   executeSpec,
   getStoredQuery,
   verifyStoredQuery,
@@ -77,11 +84,14 @@ export default async function StoredQueryPage({
     JSON.stringify({ event: "stored_query_viewed", kind: record.spec.kind }),
   );
 
-  const verifying = verifyParam === "1";
+  const { liveMatchesStore: live } = await citationAccess();
+  const verifying = live && verifyParam === "1";
   const verification = verifying ? await verifyStoredQuery(record) : null;
-  const currentEntries = verification
-    ? verification.currentEntries
-    : await executeSpec(record.spec);
+  const currentEntries = !live
+    ? record.entries
+    : verification
+      ? verification.currentEntries
+      : await executeSpec(record.spec);
 
   const pageCount = Math.max(1, Math.ceil(currentEntries.length / PAGE_SIZE));
   const page = Math.min(
@@ -143,7 +153,13 @@ export default async function StoredQueryPage({
         <h2 id="verify-heading" className="text-lg font-semibold">
           Verify
         </h2>
-        {!verification ? (
+        {!live ? (
+          <p className="mt-2 text-sm">
+            Verifying re-runs this question against the full dataset, which
+            comes with a signed-in account. The results as cited are listed
+            below.
+          </p>
+        ) : !verification ? (
           <p className="mt-2 text-sm">
             <a className="underline" href={`/q/${id}?verify=1`}>
               Verify now
@@ -160,9 +176,9 @@ export default async function StoredQueryPage({
                 : "FAILED - the stored entries do not reproduce the stored hash. This is a data-integrity problem, not drift."}
             </p>
             <p className="text-slate-500 dark:text-slate-400">
-              Re-executing the question as of the citation date needs the
-              version-row store (plans 37/77), which is not built yet, so
-              that half of verification is not claimed here. What follows
+              Re-executing the question as of the citation date, from the
+              event version history, is not wired yet, so that half of
+              verification is not claimed here. What follows
               is the live re-execution, checked {verification.verifiedAt}.
             </p>
             {verification.drift.unchanged ? (
@@ -237,7 +253,7 @@ export default async function StoredQueryPage({
 
       <section aria-labelledby="current-heading" className="mt-10">
         <h2 id="current-heading" className="text-lg font-semibold">
-          Current results ({currentEntries.length})
+          {live ? "Current results" : "Results as cited"} ({currentEntries.length})
         </h2>
         {currentEntries.length === 0 ? (
           <p className="mt-2 text-sm">

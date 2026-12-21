@@ -5,15 +5,19 @@
 //
 // Hash design, following the RDA stored-query model the plan cites: the
 // result hash is SHA-256 over the sorted list of "event-id@version-id"
-// strings. Plan 37 version rows do not exist as code yet (plan 77 is
-// building them), so the version-id slot holds a content fingerprint: a
-// truncated SHA-256 of the event's canonical fields. A corrected title,
-// date or description changes the fingerprint, so the hash changes exactly
-// as it should, and drift can tell "changed" apart from "added/removed".
-// When real version ids land, they replace the fingerprint in the same
-// slot; hashes minted before that stay verifiable against their stored
-// result entries, which is why the entries are stored (see
-// lib/stored-queries.ts).
+// strings. The version-id slot holds a content fingerprint: a truncated
+// SHA-256 of the event's canonical fields. A corrected title, date or
+// description changes the fingerprint, so the hash changes exactly as it
+// should, and drift can tell "changed" apart from "added/removed".
+//
+// TODO (2026-12-21, plan 77): plan 77's event version rows now exist, but
+// only in the database; the free preview reads the JSON file, which has
+// none. A slot filled with version ids on one tier and fingerprints on the
+// other would make every row look changed when a citation is checked
+// across tiers, so the fingerprint stays the slot's value for now. Swap to
+// plan 77 version ids once every tier reads versioned data, and keep the
+// fingerprint path for records minted before the swap: hashes stay
+// verifiable against their stored result entries (lib/stored-queries.ts).
 
 import { createHash, randomBytes } from "node:crypto";
 import type { HistoricalEvent, HistoricalLocation } from "../app/map/types";
@@ -29,7 +33,8 @@ export interface ResultEntry {
   /** Compare side tag; absent for single-question specs. */
   side?: "left" | "right";
   eventId: string;
-  /** Content fingerprint standing in for a plan 37 version id. */
+  /** Content fingerprint in the version-id slot (TODO 2026-12-21: plan 77
+   * version id once every tier is versioned; see the note above). */
   version: string;
   title: string;
   /** ISO date as stored (representative day for fuzzy dates). */

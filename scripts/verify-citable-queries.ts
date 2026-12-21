@@ -235,6 +235,41 @@ async function main(): Promise<void> {
     !JSON.stringify(rows).includes("203.0.113."),
   );
 
+  console.log("tiers: a deployed preview without a database refuses to mint");
+  const access = await store.citationAccess();
+  check("local file store may mint", access.canMint && access.liveMatchesStore);
+  process.env["VERCEL"] = "1";
+  let refused: unknown = null;
+  try {
+    await store.mintStoredQuery(viewSpec, "203.0.113.200", urlFor);
+  } catch (err) {
+    refused = err;
+  }
+  delete process.env["VERCEL"];
+  check(
+    "Vercel without POSTGRES_URL refuses to mint",
+    refused instanceof store.MintUnavailableError,
+  );
+  check(
+    "refusal says a signed-in account is needed",
+    refused instanceof Error && refused.message.includes("signed-in account"),
+  );
+  const pageSrc = fs.readFileSync("app/q/[id]/page.tsx", "utf-8");
+  check(
+    "landing page skips live results for a reader on another tier",
+    pageSrc.includes("liveMatchesStore") && pageSrc.includes("record.entries"),
+  );
+  const mintRouteSrc = fs.readFileSync("app/api/q/route.ts", "utf-8");
+  check(
+    "mint route answers 403 sign_in_required",
+    mintRouteSrc.includes("MintUnavailableError") && mintRouteSrc.includes("status: 403"),
+  );
+  const storeSrc = fs.readFileSync("lib/stored-queries.ts", "utf-8");
+  check(
+    "mint and compare follow the shared tier rule",
+    storeSrc.includes('from "./storage-backend"'),
+  );
+
   fs.rmSync(tmpDir, { recursive: true, force: true });
   if (failures > 0) {
     console.error(`\n${failures} check(s) failed`);
