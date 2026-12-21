@@ -55,6 +55,7 @@ interface EventRow {
   date_text: string | null;
   document_id: string | null;
   anchor: string | null;
+  published_at: Date | string | null;
 }
 
 let schemaReady: Promise<void> | null = null;
@@ -115,6 +116,14 @@ export function ensureSchema(): Promise<void> {
     await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS anchor text`;
     await db`CREATE INDEX IF NOT EXISTS events_document_id_idx ON events (document_id)`;
 
+    // First-published timestamp (plan 73). Nullable with no default and no
+    // backfill: rows that predate tracking (the curated seed) stay NULL =
+    // unknown, and are never shown as new. Stamped by lib/server-storage.ts
+    // on first write; insertEvent below stores what it is given, so the
+    // seed path (which calls this module directly) stamps nothing.
+    await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS published_at timestamptz`;
+    await db`CREATE INDEX IF NOT EXISTS events_published_at_idx ON events (published_at DESC)`;
+
     // Change watermark, read by readData(). Without it `lastUpdated` was
     // regenerated on every read, so the map's poll saw a "change" every 5s and
     // re-rendered regardless of whether anything had actually happened.
@@ -166,7 +175,13 @@ export function ensureSchema(): Promise<void> {
         UNIQUE (event_id, version_number)
       )`;
     await db`CREATE INDEX IF NOT EXISTS event_versions_event_idx ON event_versions (event_id, version_number DESC)`;
-  })();
+  })().catch((err: unknown) => {
+    // Forget a failed attempt. Kept, it would fail every later call in this
+    // process — on serverless, every request a warm instance serves — over
+    // one dropped connection or a database waking from sleep.
+    schemaReady = null;
+    throw err;
+  });
   return schemaReady;
 }
 
@@ -191,6 +206,8 @@ function toEvent(row: EventRow, groupIds?: string[]): HistoricalEvent {
   // it was never selected here, so it never reached the client either.
   if (row.document_id) event.documentId = row.document_id;
   if (row.anchor) event.anchor = row.anchor;
+  if (row.published_at)
+    event.publishedAt = new Date(row.published_at).toISOString();
   // Derived read-time convenience — never written directly, only populated
   // by scanning event_group_members.
   if (groupIds?.length) event.groupIds = groupIds;
@@ -384,10 +401,11 @@ async function insertEvent(
   e: HistoricalEvent,
 ): Promise<void> {
   await sql()`
-    INSERT INTO events (id, location_id, source_id, title, date, description, image_url, source, tags, date_precision, date_text)
+    INSERT INTO events (id, location_id, source_id, title, date, description, image_url, source, tags, date_precision, date_text, published_at)
     VALUES (${e.id}, ${locationId}, ${e.sourceId ?? null}, ${e.title}, ${e.date},
             ${e.description}, ${e.imageUrl ?? null}, ${e.source ?? null},
-            ${e.tags ?? null}, ${e.datePrecision ?? null}, ${e.dateText ?? null})
+            ${e.tags ?? null}, ${e.datePrecision ?? null}, ${e.dateText ?? null},
+            ${e.publishedAt ?? null})
     ON CONFLICT (id) DO NOTHING`;
 }
 
@@ -652,6 +670,16 @@ export async function deleteEventGroup(id: string): Promise<boolean> {
 // ── Query ───────────────────────────────────────────────────────────────────
 
 /**
+ * Turns an astronomical year (0 = 1 BC, -1 = 2 BC), as eventYear returns, into
+ * the year Postgres's make_date expects, which has no year 0 and counts BC
+ * years as negatives (-1 = 1 BC).
+ */
+export function pgYear(year: number): number {
+  const whole = Math.trunc(year);
+  return whole <= 0 ? whole - 1 : whole;
+}
+
+/**
  * Spatial + temporal search. This is the query the GIST and date indexes exist
  * to serve: bbox via ST_Intersects, year range on events.date, plus optional
  * source and free-text filters.
@@ -662,9 +690,13 @@ export async function searchEvents(
   await ensureSchema();
   const db = sql();
 
-  const like = query.q ? `%${query.q}%` : null;
-  const from = query.fromYear !== undefined ? `${query.fromYear}-01-01` : null;
-  const to = query.toYear !== undefined ? `${query.toYear}-12-31` : null;
+  // Escape LIKE's own wildcards so a search for "50%" or "a_b" matches that
+  // text literally. Backslash is Postgres's default LIKE escape character.
+  const like = query.q ? `%${query.q.replace(/[\\%_]/g, "\\$&")}%` : null;
+  // Build the bounds with make_date: a string like "79-01-01" is rejected as an
+  // ambiguous two-digit year, and "-490-01-01" doesn't parse at all.
+  const from = query.fromYear !== undefined ? pgYear(query.fromYear) : null;
+  const to = query.toYear !== undefined ? pgYear(query.toYear) : null;
   const bbox = query.bbox ?? null;
   const sourceIds = query.sourceIds?.length ? query.sourceIds : null;
   const groupEventIds = query.groupId
@@ -677,8 +709,8 @@ export async function searchEvents(
     JOIN locations l ON l.id = e.location_id
     WHERE (${like}::text IS NULL
            OR e.title ILIKE ${like} OR e.description ILIKE ${like} OR l.name ILIKE ${like})
-      AND (${from}::date IS NULL OR e.date >= ${from}::date)
-      AND (${to}::date IS NULL OR e.date <= ${to}::date)
+      AND (${from}::int IS NULL OR e.date >= make_date(${from}::int, 1, 1))
+      AND (${to}::int IS NULL OR e.date <= make_date(${to}::int, 12, 31))
       AND (${sourceIds}::text[] IS NULL OR e.source_id = ANY(${sourceIds}))
       AND (${groupEventIds}::text[] IS NULL OR e.id = ANY(${groupEventIds}))
       AND (${bbox}::double precision[] IS NULL

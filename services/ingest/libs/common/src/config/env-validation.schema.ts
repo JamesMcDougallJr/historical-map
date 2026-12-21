@@ -230,6 +230,20 @@ export const envSchema = z.object({
    * MORE events for review. No effect unless `JEV_PUBLISH_DEDUP_ENABLED` is on.
    */
   JEV_PUBLISH_DEDUP_NEW_AT: z.coerce.number().min(0).max(1).default(0),
+  /**
+   * Free, no-Jev fallback for cross-document duplicates the deterministic rules
+   * (`@app/dedup`: shared external id, or same title in the same period) cannot
+   * settle. When Jev is off and a nearby, same-period event's similarity score
+   * (0–1: mean of title trigram similarity and content-word overlap) reaches
+   * this, the new event is **held for review** instead of published.
+   *
+   * Default `0`: never holds; the score is still recorded on the candidate
+   * (`duplicate-similarity` check) so a bar can be chosen from real data.
+   * Word overlap cannot tell "same event, different words" from "different
+   * event, similar words" (plan 13's 1527 pair), so this only ever holds an
+   * event for a person; it never merges one. Ignored while Jev dedup is on.
+   */
+  DEDUP_REVIEW_SIMILARITY: z.coerce.number().min(0).max(1).default(0),
 });
 
 export type Env = z.infer<typeof envSchema>;

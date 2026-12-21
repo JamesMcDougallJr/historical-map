@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAuth0 } from "./lib/auth/auth0";
 
 // ---------------------------------------------------------------------------
 // Bot filtering — block scanners/scrapers that self-identify via User-Agent
@@ -19,6 +20,13 @@ interface RateLimitConfig {
 const RATE_LIMITS: Record<string, RateLimitConfig> = {
   "/api/parse-pdf": { maxRequests: 3, windowMs: 60_000 },
   "/api/parse": { maxRequests: 10, windowMs: 60_000 },
+  // Plan 68 suggest endpoint: fires per typing pause, so the burst
+  // allowance is higher than full search but still bounded per IP.
+  "/api/search/suggest": { maxRequests: 120, windowMs: 60_000 },
+  // Plan 71/43: the near radius query is cheap and a bot could walk the
+  // map one circle at a time, so it gets its own per-IP limit. A reader
+  // tapping Near me and changing radius a few times stays far under it.
+  "/api/data/near": { maxRequests: 30, windowMs: 60_000 },
 };
 
 // Bounded map to prevent unbounded memory growth
@@ -78,8 +86,16 @@ function buildCSP(nonce: string): string {
 // ---------------------------------------------------------------------------
 // Middleware
 // ---------------------------------------------------------------------------
-export function middleware(request: NextRequest): NextResponse {
+export async function middleware(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
+
+  // 0. Auth0 login (only when configured). The SDK serves /auth/login,
+  // /auth/callback, /auth/logout and /auth/profile itself; on every other
+  // route it only refreshes the session cookie, which is carried onto our
+  // response at the end.
+  const auth0 = getAuth0();
+  const authResponse = auth0 ? await auth0.middleware(request) : null;
+  if (authResponse && pathname.startsWith("/auth/")) return authResponse;
   const isApiRoute = pathname.startsWith("/api/");
 
   // The MCP connector is spoken to by MCP clients and proxies (mcp-remote, the
@@ -127,6 +143,10 @@ export function middleware(request: NextRequest): NextResponse {
 
   response.headers.set("x-nonce", nonce);
   response.headers.set("Content-Security-Policy", buildCSP(nonce));
+
+  for (const cookie of authResponse?.headers.getSetCookie() ?? []) {
+    response.headers.append("set-cookie", cookie);
+  }
 
   return response;
 }

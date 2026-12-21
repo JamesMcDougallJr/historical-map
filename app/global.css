@@ -456,14 +456,20 @@ button:focus-visible {
   color: #e5e5e5;
 }
 
-/* Grab cursor while panning. Safe against the pin-hover cursor logic in
-   MapView.tsx's pointermove handler: that handler no-ops entirely while
-   evt.dragging is true, and its no-hover branch clears the inline cursor
-   style, letting this take over. */
+/* Grab hand over the empty map, closed hand while panning. */
 .ol-viewport {
   cursor: grab;
 }
 
 .ol-viewport:active {
   cursor: grabbing;
+}
+
+/* Pointing hand over a clickable pin. The maps toggle this class on the
+   viewport itself (app/map/utils/map-cursor.ts) — a cursor set on the map's
+   container never shows, because this element's own `grab` beats an
+   inherited value. It comes after `:active` (same specificity) so pressing
+   a pin keeps the pointing hand; the maps clear it once a drag starts. */
+.ol-viewport.map-cursor-pointer {
+  cursor: pointer;
 }

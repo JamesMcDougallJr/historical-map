@@ -2,7 +2,8 @@
 // API mirrors app/map/utils/storage.ts (browser), but async, because the
 // Postgres backend below cannot be synchronous.
 //
-// Two backends, chosen by whether POSTGRES_URL is set:
+// Two backends, chosen by whether POSTGRES_URL is set (and, once Auth0 login
+// is configured, by whether this request has full access):
 //   - Postgres  (deployed): the source of truth, survives serverless restarts
 //   - JSON file (local dev / stdio MCP): data/map-data.json, no infra needed
 //
@@ -26,6 +27,7 @@ import {
   type EventSearchResult,
 } from "../app/map/utils/event-query";
 import * as pg from "./postgres-storage";
+import { usePostgres } from "./storage-backend";
 import {
   defaultReason,
   diffSnapshots,
@@ -45,10 +47,6 @@ const DEFAULT_DATA: HistoricalEventsData = {
   locations: [],
 };
 
-function usePostgres(): boolean {
-  return Boolean(process.env["POSTGRES_URL"]);
-}
-
 // ── Event version recording (plan 77) ───────────────────────────────────────
 //
 // Every event create/update/delete that passes through this layer appends
@@ -66,7 +64,7 @@ function usePostgres(): boolean {
 export async function getEventWithLocation(
   eventId: string,
 ): Promise<{ event: HistoricalEvent; location: HistoricalLocation } | null> {
-  if (usePostgres()) return pg.getEventWithLocation(eventId);
+  if (await usePostgres()) return pg.getEventWithLocation(eventId);
   for (const location of readFileData().locations) {
     const event = location.events.find((e) => e.id === eventId);
     if (event) return { event, location };
@@ -170,8 +168,44 @@ function attachGroupIds(data: HistoricalEventsData): HistoricalEventsData {
   };
 }
 
+/**
+ * First-publish stamping (plan 73). An event id the store already holds
+ * keeps whatever publishedAt it had — including none — so a correction or
+ * re-publish never becomes "new". A genuinely new id with no valid
+ * publishedAt is stamped now; a caller-supplied valid timestamp is kept
+ * (an explicit backfill assertion, not something we invent).
+ *
+ * This lives in the server layer, not in postgres-storage's insertEvent,
+ * on purpose: scripts/seed-db.ts calls the Postgres upsert directly, so
+ * seeding the curated 44 never stamps them as newly published.
+ */
+function stampFirstPublish(
+  events: HistoricalEvent[],
+  existingPublishedById: Map<string, string | null | undefined>,
+  nowIso: string,
+): HistoricalEvent[] {
+  return events.map((event) => {
+    if (existingPublishedById.has(event.id)) {
+      return { ...event, publishedAt: existingPublishedById.get(event.id) };
+    }
+    if (event.publishedAt && Number.isFinite(Date.parse(event.publishedAt))) {
+      return event;
+    }
+    return { ...event, publishedAt: nowIso };
+  });
+}
+
+function publishedById(
+  locations: HistoricalLocation[],
+): Map<string, string | null | undefined> {
+  const map = new Map<string, string | null | undefined>();
+  for (const location of locations)
+    for (const event of location.events) map.set(event.id, event.publishedAt);
+  return map;
+}
+
 export async function readData(): Promise<HistoricalEventsData> {
-  return usePostgres() ? pg.readData() : attachGroupIds(readFileData());
+  return (await usePostgres()) ? pg.readData() : attachGroupIds(readFileData());
 }
 
 /**
@@ -179,8 +213,26 @@ export async function readData(): Promise<HistoricalEventsData> {
  * see the version-recording note above.
  */
 export async function writeData(data: HistoricalEventsData): Promise<void> {
-  if (usePostgres()) return pg.writeData(data);
-  writeFileData(data);
+  const nowIso = new Date().toISOString();
+  if (await usePostgres()) {
+    // Existing rows are ON CONFLICT DO NOTHING in Postgres, so their
+    // first-publish stamp survives; only new ids take the stamp below.
+    return pg.writeData({
+      ...data,
+      locations: data.locations.map((loc) => ({
+        ...loc,
+        events: stampFirstPublish(loc.events, new Map(), nowIso),
+      })),
+    });
+  }
+  const existing = publishedById(readFileData().locations);
+  writeFileData({
+    ...data,
+    locations: data.locations.map((loc) => ({
+      ...loc,
+      events: stampFirstPublish(loc.events, existing, nowIso),
+    })),
+  });
 }
 
 export async function getLocations(): Promise<HistoricalLocation[]> {
@@ -198,44 +250,56 @@ export async function upsertLocation(
   meta?: EventVersionMeta,
 ): Promise<void> {
   validateVersionMeta(meta);
+  const postgres = await usePostgres();
   const before = new Map<string, EventSnapshot | null>();
   for (const event of loc.events) {
     before.set(event.id, await snapshotBefore(event.id));
   }
+  const nowIso = new Date().toISOString();
   // File backend replaces the location wholesale, so events it held that
   // the upsert omits are deleted there. Postgres insert is additive and
   // keeps them. Record tombstones only where the delete really happens.
   const omitted: EventSnapshot[] = [];
-  if (!usePostgres()) {
-    const existing = readFileData().locations.find((l) => l.id === loc.id);
+  let written: HistoricalLocation;
+  if (postgres) {
+    written = {
+      ...loc,
+      events: stampFirstPublish(loc.events, new Map(), nowIso),
+    };
+    await pg.upsertLocation(written);
+  } else {
+    const data = readFileData();
+    const existing = data.locations.find((l) => l.id === loc.id);
     const kept = new Set(loc.events.map((e) => e.id));
     for (const event of existing?.events ?? []) {
       if (!kept.has(event.id) && existing) {
         omitted.push(snapshotEvent(event, existing));
       }
     }
-  }
-
-  if (usePostgres()) {
-    await pg.upsertLocation(loc);
-  } else {
-    const data = readFileData();
+    written = {
+      ...loc,
+      events: stampFirstPublish(
+        loc.events,
+        publishedById(data.locations),
+        nowIso,
+      ),
+    };
     const idx = data.locations.findIndex((l) => l.id === loc.id);
     if (idx >= 0) {
-      data.locations[idx] = loc;
+      data.locations[idx] = written;
     } else {
-      data.locations.push(loc);
+      data.locations.push(written);
     }
     writeFileData(data);
   }
 
-  for (const event of loc.events) {
+  for (const event of written.events) {
     const prior = before.get(event.id) ?? null;
     // Postgres insert is ON CONFLICT DO NOTHING, so an existing event
     // keeps its old fields there; record what is actually published
     // after the write, not what the caller asked for.
     const after =
-      (await snapshotBefore(event.id)) ?? snapshotEvent(event, loc);
+      (await snapshotBefore(event.id)) ?? snapshotEvent(event, written);
     await recordPublish(
       prior,
       after,
@@ -259,7 +323,7 @@ export async function deleteLocation(
   );
 
   let deleted: boolean;
-  if (usePostgres()) {
+  if (await usePostgres()) {
     deleted = await pg.deleteLocation(id);
   } else {
     const data = readFileData();
@@ -291,7 +355,7 @@ export async function updateLocation(
   );
 
   let updated: HistoricalLocation | null;
-  if (usePostgres()) {
+  if (await usePostgres()) {
     updated = await pg.updateLocation(id, patch);
   } else {
     const data = readFileData();
@@ -341,7 +405,7 @@ export async function updateEvent(
   const before = await snapshotBefore(eventId);
 
   let updated: HistoricalEvent | null;
-  if (usePostgres()) {
+  if (await usePostgres()) {
     updated = await pg.updateEvent(locationId, eventId, patch);
   } else {
     const data = readFileData();
@@ -369,7 +433,7 @@ export async function deleteEvent(
   const before = await snapshotBefore(eventId);
 
   let deleted: boolean;
-  if (usePostgres()) {
+  if (await usePostgres()) {
     deleted = await pg.deleteEvent(locationId, eventId);
   } else {
     const data = readFileData();
@@ -398,17 +462,25 @@ export async function addEventsToLocation(
   for (const event of events) {
     before.set(event.id, await snapshotBefore(event.id));
   }
+  const nowIso = new Date().toISOString();
 
   let location: HistoricalLocation | null;
-  if (usePostgres()) {
-    location = await pg.addEventsToLocation(locationId, events);
+  if (await usePostgres()) {
+    location = await pg.addEventsToLocation(
+      locationId,
+      stampFirstPublish(events, new Map(), nowIso),
+    );
   } else {
     const data = readFileData();
     const loc = data.locations.find((l) => l.id === locationId);
     if (!loc) return null;
 
     const existingIds = new Set(loc.events.map((e) => e.id));
-    const newEvents = events.filter((e) => !existingIds.has(e.id));
+    const newEvents = stampFirstPublish(
+      events.filter((e) => !existingIds.has(e.id)),
+      publishedById(data.locations),
+      nowIso,
+    );
     loc.events = [...loc.events, ...newEvents];
     writeFileData(data);
     location = loc;
@@ -429,7 +501,7 @@ export async function addEventsToLocation(
 }
 
 export async function listSources(): Promise<EventSource[]> {
-  if (usePostgres()) return pg.listSources();
+  if (await usePostgres()) return pg.listSources();
   return readFileData().sources ?? [];
 }
 
@@ -445,7 +517,7 @@ export async function getIngestedDocument(
   originalKey: string | null;
   contentType: string | null;
 } | null> {
-  if (!usePostgres()) return null;
+  if (!(await usePostgres())) return null;
   return pg.getIngestedDocument(documentId);
 }
 
@@ -456,7 +528,7 @@ export async function getIngestedDocument(
 export async function searchEvents(
   query: EventQuery,
 ): Promise<EventSearchResult[]> {
-  if (usePostgres()) return pg.searchEvents(query);
+  if (await usePostgres()) return pg.searchEvents(query);
 
   const { q, fromYear, toYear, sourceIds, bbox, groupId, includeDescendants } =
     query;
@@ -537,7 +609,7 @@ function resolveGroupEventIdsFromFile(
 }
 
 export async function listEventGroups(): Promise<EventGroup[]> {
-  if (usePostgres()) return pg.listEventGroups();
+  if (await usePostgres()) return pg.listEventGroups();
   return readFileData().groups ?? [];
 }
 
@@ -545,7 +617,7 @@ export async function getEventGroup(
   id: string,
   opts?: { includeDescendants?: boolean },
 ): Promise<{ group: EventGroup; members: HistoricalLocation[] } | null> {
-  if (usePostgres()) return pg.getEventGroup(id, opts);
+  if (await usePostgres()) return pg.getEventGroup(id, opts);
 
   const data = readFileData();
   const groups = data.groups ?? [];
@@ -587,7 +659,7 @@ export async function getEventGroup(
 export async function upsertEventGroup(
   group: Pick<EventGroup, "id" | "title" | "description" | "parentGroupId">,
 ): Promise<void> {
-  if (usePostgres()) return pg.upsertEventGroup(group);
+  if (await usePostgres()) return pg.upsertEventGroup(group);
 
   const data = readFileData();
   data.groups = data.groups ?? [];
@@ -604,7 +676,7 @@ export async function setEventGroupMembers(
   groupId: string,
   eventIds: string[],
 ): Promise<void> {
-  if (usePostgres()) return pg.setEventGroupMembers(groupId, eventIds);
+  if (await usePostgres()) return pg.setEventGroupMembers(groupId, eventIds);
 
   const data = readFileData();
   data.groups = data.groups ?? [];
@@ -615,7 +687,7 @@ export async function setEventGroupMembers(
 }
 
 export async function deleteEventGroup(id: string): Promise<boolean> {
-  if (usePostgres()) return pg.deleteEventGroup(id);
+  if (await usePostgres()) return pg.deleteEventGroup(id);
 
   const data = readFileData();
   data.groups = data.groups ?? [];

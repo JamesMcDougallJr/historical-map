@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { SIGN_OUT_HREF, signInHref, useAccess } from "../utils/access";
 
 interface MapMenuProps {
   onRefresh?: () => void;
@@ -16,6 +17,10 @@ export function MapMenu({
   const [isExpanded, setIsExpanded] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saved">("idle");
   const containerRef = useRef<HTMLDivElement>(null);
+  const access = useAccess();
+  // Import needs full access once login is on; until the check returns, show
+  // it as before rather than flicker it in.
+  const canImport = !access || access.fullAccess;
 
   // Close on tap/click outside
   useEffect(() => {
@@ -79,12 +84,39 @@ export function MapMenu({
               Refresh
             </button>
           )}
-          <a href={importHref} className={itemClass}>
-            Import Events
-          </a>
+          {canImport && (
+            <a href={importHref} className={itemClass}>
+              Import Events
+            </a>
+          )}
           <button onClick={handleSetDefaultView} className={itemClass}>
             {saveStatus === "saved" ? "Saved ✓" : "Set as Default View"}
           </button>
+          {access?.authEnabled && (
+            <div className="border-t border-slate-700">
+              {access.signedIn ? (
+                <>
+                  {access.email && (
+                    <div className="px-4 pt-2.5 text-xs text-slate-400 truncate">
+                      {access.email}
+                    </div>
+                  )}
+                  {!access.fullAccess && (
+                    <div className="px-4 pt-1 text-xs text-slate-400">
+                      This account can only see the preview.
+                    </div>
+                  )}
+                  <a href={SIGN_OUT_HREF} className={itemClass}>
+                    Sign out
+                  </a>
+                </>
+              ) : (
+                <a href={signInHref("/map")} className={itemClass}>
+                  Sign in
+                </a>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -1,7 +1,9 @@
 // Event version history (plan 77): persistence for version rows.
 //
-// Two backends, matching lib/server-storage.ts:
-//   - Postgres (POSTGRES_URL set): the event_versions table, created by
+// Two backends, chosen exactly as lib/server-storage.ts chooses them
+// (lib/storage-backend.ts), so a preview visitor reads preview history and
+// never reaches the database:
+//   - Postgres (full access): the event_versions table, created by
 //     the existing ensureSchema pattern in lib/postgres-storage.ts.
 //   - JSON file (local dev): a sidecar file next to the map data file,
 //     event-versions.json, append-only in practice. A sidecar rather
@@ -27,10 +29,7 @@ import type {
   EventVersion,
 } from "../app/map/types";
 import * as pg from "./postgres-storage";
-
-function usePostgres(): boolean {
-  return Boolean(process.env["POSTGRES_URL"]);
-}
+import { usePostgres } from "./storage-backend";
 
 /**
  * Sidecar path for the file backend. Read from the environment on every
@@ -102,7 +101,7 @@ export async function recordEventVersion(
   const id = randomUUID();
   const publishedAt = input.publishedAt ?? new Date().toISOString();
 
-  if (usePostgres()) {
+  if (await usePostgres()) {
     return pg.insertEventVersion({ ...input, id, publishedAt });
   }
 
@@ -150,7 +149,7 @@ export async function listEventVersions(
   const limit = Math.min(Math.max(opts?.limit ?? 20, 1), 100);
   // Fetch one extra row to know whether an older page exists.
   let fetched: EventVersion[];
-  if (usePostgres()) {
+  if (await usePostgres()) {
     fetched = await pg.listEventVersions(eventId, {
       before: opts?.before,
       limit: limit + 1,
@@ -179,7 +178,7 @@ export async function getEventVersion(
   eventId: string,
   ref: string,
 ): Promise<EventVersion | null> {
-  if (usePostgres()) return pg.getEventVersion(eventId, ref);
+  if (await usePostgres()) return pg.getEventVersion(eventId, ref);
   const asNumber = /^\d+$/.test(ref) ? Number(ref) : null;
   return (
     readVersionsFile().find(
