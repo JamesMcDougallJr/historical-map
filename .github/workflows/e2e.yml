@@ -19,6 +19,34 @@ env:
   ALLOW_TEST_DB_RESET: "1"
 
 jobs:
+  # Fast checks that need no services: the type check and the plan
+  # verification scripts (scripts/verify-*.ts). Each script exits non-zero
+  # on a failed check. They ran only by hand before, so a change could
+  # break one without anyone seeing it.
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit -p .
+
+      - name: Run the verification scripts
+        run: |
+          for f in scripts/verify-*.ts; do
+            echo "::group::$f"
+            npx tsx "$f"
+            echo "::endgroup::"
+          done
+
   e2e:
     runs-on: ubuntu-latest
     steps:
