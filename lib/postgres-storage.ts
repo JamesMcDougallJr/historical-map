@@ -12,8 +12,12 @@ import postgres from "postgres";
 import type {
   ConversionMethod,
   DatePrecision,
+  EventChangeClass,
+  EventFieldName,
   EventGroup,
+  EventSnapshot,
   EventSource,
+  EventVersion,
   HistoricalEventsData,
   HistoricalEvent,
   HistoricalLocation,
@@ -156,6 +160,32 @@ export function ensureSchema(): Promise<void> {
         PRIMARY KEY (group_id, event_id)
       )`;
     await db`CREATE INDEX IF NOT EXISTS event_group_members_event_idx ON event_group_members (event_id)`;
+
+    // Event version history (plan 77 over the plan 37 rows): append-only,
+    // one row per publish, full snapshot so a version permalink (plan 62)
+    // and verify-now (plan 76) can materialize the event as it was, and
+    // webhooks (plan 72) can fan out from the row. Deliberately no foreign
+    // key to events: a tombstoned or merged-away event is deleted from
+    // `events` while its history must survive, so event_id is plain text.
+    // The reason check enforces plan 77's rule in the store itself: no
+    // reasonless version rows, ever.
+    await db`
+      CREATE TABLE IF NOT EXISTS event_versions (
+        id                  text PRIMARY KEY,
+        event_id            text NOT NULL,
+        version_number      int  NOT NULL,
+        published_at        timestamptz NOT NULL DEFAULT now(),
+        change_class        text NOT NULL,
+        reason              text NOT NULL CHECK (length(btrim(reason)) > 0),
+        fields_touched      text[] NOT NULL DEFAULT '{}',
+        snapshot            jsonb NOT NULL,
+        previous_version_id text,
+        related_event_id    text,
+        related_event_title text,
+        origin              text,
+        UNIQUE (event_id, version_number)
+      )`;
+    await db`CREATE INDEX IF NOT EXISTS event_versions_event_idx ON event_versions (event_id, version_number DESC)`;
   })().catch((err: unknown) => {
     // Forget a failed attempt. Kept, it would fail every later call in this
     // process — on serverless, every request a warm instance serves — over
@@ -720,6 +750,149 @@ export async function searchEvents(
       events: [toEvent(row)],
     },
   }));
+}
+
+// ── Event version history (plan 77) ─────────────────────────────────────────
+
+interface EventVersionRow {
+  id: string;
+  event_id: string;
+  version_number: number;
+  published_at: Date;
+  change_class: EventChangeClass;
+  reason: string;
+  fields_touched: EventFieldName[];
+  snapshot: EventSnapshot;
+  previous_version_id: string | null;
+  related_event_id: string | null;
+  related_event_title: string | null;
+  origin: string | null;
+}
+
+function toEventVersion(row: EventVersionRow): EventVersion {
+  const version: EventVersion = {
+    id: row.id,
+    eventId: row.event_id,
+    versionNumber: row.version_number,
+    publishedAt: new Date(row.published_at).toISOString(),
+    changeClass: row.change_class,
+    reason: row.reason,
+    fieldsTouched: row.fields_touched ?? [],
+    snapshot: row.snapshot,
+    previousVersionId: row.previous_version_id,
+  };
+  if (row.related_event_id) version.relatedEventId = row.related_event_id;
+  if (row.related_event_title)
+    version.relatedEventTitle = row.related_event_title;
+  if (row.origin) version.origin = row.origin;
+  return version;
+}
+
+/**
+ * Appends one version row. The per-event version number and the previous
+ * version link are computed in the same statement, so concurrent
+ * publishers cannot both claim the same number (the unique constraint is
+ * the backstop). Rows are never updated or deleted after this insert.
+ */
+export async function insertEventVersion(input: {
+  id: string;
+  eventId: string;
+  publishedAt: string;
+  changeClass: EventChangeClass;
+  reason: string;
+  fieldsTouched: EventFieldName[];
+  snapshot: EventSnapshot;
+  relatedEventId?: string;
+  relatedEventTitle?: string;
+  origin?: string;
+}): Promise<EventVersion> {
+  await ensureSchema();
+  const db = sql();
+  const rows = await db<EventVersionRow[]>`
+    INSERT INTO event_versions (
+      id, event_id, version_number, published_at, change_class, reason,
+      fields_touched, snapshot, previous_version_id,
+      related_event_id, related_event_title, origin)
+    SELECT ${input.id}, ${input.eventId},
+           COALESCE((SELECT MAX(version_number) FROM event_versions
+                     WHERE event_id = ${input.eventId}), 0) + 1,
+           ${input.publishedAt}, ${input.changeClass}, ${input.reason},
+           ${input.fieldsTouched}, ${db.json(input.snapshot as never)},
+           (SELECT id FROM event_versions WHERE event_id = ${input.eventId}
+            ORDER BY version_number DESC LIMIT 1),
+           ${input.relatedEventId ?? null},
+           ${input.relatedEventTitle ?? null},
+           ${input.origin ?? null}
+    RETURNING *`;
+  const row = rows[0];
+  if (!row) throw new Error("insertEventVersion returned no row");
+  return toEventVersion(row);
+}
+
+/** Newest-first version list, cursor-paginated by version id (plan 77). */
+export async function listEventVersions(
+  eventId: string,
+  opts?: { before?: string; limit?: number },
+): Promise<EventVersion[]> {
+  await ensureSchema();
+  const limit = Math.min(Math.max(opts?.limit ?? 20, 1), 100);
+  const before = opts?.before ?? null;
+  const rows = await sql()<EventVersionRow[]>`
+    SELECT * FROM event_versions
+    WHERE event_id = ${eventId}
+      AND (${before}::text IS NULL
+           OR version_number < (SELECT version_number FROM event_versions
+                                WHERE id = ${before} AND event_id = ${eventId}))
+    ORDER BY version_number DESC
+    LIMIT ${limit}`;
+  return rows.map(toEventVersion);
+}
+
+/** One version by id, or by its per-event number as a string ("3"). */
+export async function getEventVersion(
+  eventId: string,
+  ref: string,
+): Promise<EventVersion | null> {
+  await ensureSchema();
+  const asNumber = /^\d+$/.test(ref) ? Number(ref) : null;
+  const rows = await sql()<EventVersionRow[]>`
+    SELECT * FROM event_versions
+    WHERE event_id = ${eventId}
+      AND (id = ${ref} OR version_number = ${asNumber})
+    LIMIT 1`;
+  const row = rows[0];
+  return row ? toEventVersion(row) : null;
+}
+
+/**
+ * One currently published event with its location, without assembling the
+ * whole dataset. The history recording hooks and the event pages read
+ * through this; readData() stays the bulk path.
+ */
+export async function getEventWithLocation(
+  eventId: string,
+): Promise<{ event: HistoricalEvent; location: HistoricalLocation } | null> {
+  await ensureSchema();
+  const rows = await sql()<
+    (EventRow & { loc_name: string; lon: number; lat: number })[]
+  >`
+    SELECT e.*, l.name AS loc_name, l.lon, l.lat
+    FROM events e
+    JOIN locations l ON l.id = e.location_id
+    WHERE e.id = ${eventId}
+    LIMIT 1`;
+  const row = rows[0];
+  if (!row) return null;
+  const event = toEvent(row);
+  return {
+    event,
+    location: {
+      id: row.location_id,
+      name: row.loc_name,
+      coordinates: [row.lon, row.lat] as [number, number],
+      events: [event],
+    },
+  };
 }
 
 /** Resolves a groupId (+ optional descendants) filter to its member event ids. */
