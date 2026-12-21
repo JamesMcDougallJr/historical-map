@@ -32,7 +32,8 @@
     "compare:verify": "tsx scripts/verify-compare.ts",
     "classroom:verify": "tsx scripts/verify-classroom.ts",
     "near:verify": "tsx scripts/verify-near.ts",
-    "whats-new:verify": "tsx scripts/verify-whats-new.ts"
+    "whats-new:verify": "tsx scripts/verify-whats-new.ts",
+    "offline:verify": "tsx scripts/verify-offline.ts"
   },
   "dependencies": {
     "@allmaps/openlayers": "^1.0.0-beta.84",
