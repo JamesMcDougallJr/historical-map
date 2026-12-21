@@ -32,7 +32,12 @@
 // scripts/verify-onboarding.ts. Storage access is injected by the caller.
 
 import type { HistoricalLocation } from "../app/map/types";
-import { astroYearFromIso, decadeWindow, formatYear } from "./years";
+import {
+  astroYearFromIso,
+  compareIsoDates,
+  decadeWindow,
+  formatYear,
+} from "./years";
 
 /** The one seen-state store. Every surface reads and writes this key. */
 export const ONBOARDING_STORAGE_KEY = "hm-onboarding";
@@ -656,7 +661,7 @@ export function deriveSmartDefault(
   const placeEvents = (
     eventsByDecadePlace.get(`${winner.startYear}:${topPlace[0]}`) ?? []
   ).sort(
-    (a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title),
+    (a, b) => compareIsoDates(a.date, b.date) || a.title.localeCompare(b.title),
   );
   const representative = placeEvents[0];
   if (!representative) return null;

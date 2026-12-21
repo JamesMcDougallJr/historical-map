@@ -58,6 +58,27 @@ export function astroYearFromIso(date: string): number | null {
   return Number.isFinite(year) ? year : null;
 }
 
+/**
+ * Chronological order for two ISO date strings, BCE included. Plain string
+ * order is wrong for negative years: "-0044-03-15" (45 BCE) sorts before
+ * "-0490-09-12" (491 BCE). Compares the signed year as a number, then the
+ * rest of the string (month and day). Strings with no leading year go last.
+ */
+export function compareIsoDates(a: string, b: string): number {
+  const ma = /^[+-]?\d+/.exec(a);
+  const mb = /^[+-]?\d+/.exec(b);
+  if (!ma || !mb) {
+    if (ma) return -1;
+    if (mb) return 1;
+    return a < b ? -1 : a > b ? 1 : 0;
+  }
+  const diff = Number(ma[0]) - Number(mb[0]);
+  if (diff !== 0) return diff;
+  const ra = a.slice(ma[0].length);
+  const rb = b.slice(mb[0].length);
+  return ra < rb ? -1 : ra > rb ? 1 : 0;
+}
+
 /** "1945", "1 BCE", "44 BCE". Never "0". */
 export function formatYear(astroYear: number): string {
   return astroYear > 0 ? String(astroYear) : `${1 - astroYear} BCE`;
@@ -419,11 +440,8 @@ export function eventsInWindow(
   }
 
   const byDate = (a: WindowEvent, b: WindowEvent) =>
-    a.event.date < b.event.date
-      ? -1
-      : a.event.date > b.event.date
-        ? 1
-        : a.event.title.localeCompare(b.event.title);
+    compareIsoDates(a.event.date, b.event.date) ||
+    a.event.title.localeCompare(b.event.title);
   dated.sort(byDate);
   around.sort(byDate);
   undated.sort((a, b) =>

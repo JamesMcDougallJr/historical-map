@@ -15,6 +15,7 @@ import {
   type ResolvedLesson,
 } from "./classroom";
 import type { EventGroup } from "../app/map/types";
+import { compareIsoDates } from "./years";
 
 export interface CatalogueEvent {
   eventId: string;
@@ -51,7 +52,7 @@ export async function getBuilderData(opts: {
       });
     }
   }
-  events.sort((a, b) => a.date.localeCompare(b.date));
+  events.sort((a, b) => compareIsoDates(a.date, b.date));
   const groups = data.groups ?? [];
 
   let seed: Lesson | null = null;

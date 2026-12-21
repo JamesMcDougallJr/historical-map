@@ -16,6 +16,7 @@
 // distance, then date, then title is the whole order until they land.
 
 import type { HistoricalEvent, HistoricalLocation } from "../app/map/types";
+import { compareIsoDates } from "./years";
 
 /** A point on Earth. Longitude first, matching HistoricalLocation.coordinates. */
 export interface GeoPoint {
@@ -157,11 +158,8 @@ export function eventsWithinRadius(
   results.sort(
     (a, b) =>
       a.distanceMeters - b.distanceMeters ||
-      (a.event.date < b.event.date
-        ? -1
-        : a.event.date > b.event.date
-          ? 1
-          : a.event.title.localeCompare(b.event.title)),
+      compareIsoDates(a.event.date, b.event.date) ||
+      a.event.title.localeCompare(b.event.title),
   );
   return results;
 }

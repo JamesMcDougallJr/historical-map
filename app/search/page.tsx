@@ -13,7 +13,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { readData, searchEvents } from "@/lib/server-storage";
 import { buildCorpus, didYouMean } from "@/lib/search-suggest";
-import { astroYearFromIso, formatYear } from "@/lib/years";
+import { astroYearFromIso, compareIsoDates, formatYear } from "@/lib/years";
 import { SearchAutocomplete } from "../map/components/SearchAutocomplete";
 import type { EventSearchResult } from "../map/utils/event-query";
 
@@ -55,7 +55,7 @@ export default async function SearchPage({
       }
     }
 
-    results.sort((a, b) => a.event.date.localeCompare(b.event.date));
+    results.sort((a, b) => compareIsoDates(a.event.date, b.event.date));
 
     if (results.length === 0) {
       const data = await readData();
