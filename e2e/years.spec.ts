@@ -18,8 +18,10 @@ test("the /years index lists gated rollups and no thin years", async ({
 }) => {
   await page.goto("/years");
   await expect(page.getByRole("heading", { name: "Years" })).toBeVisible();
+  // Plan 79 empty state: names the gate and points back to the map.
+  await expect(page.getByText("No year pages yet")).toBeVisible();
   await expect(
-    page.getByText("No year has five published events yet"),
+    page.getByText("at least five published events", { exact: false }).first(),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "1860s" })).toBeVisible();
   await expect(
