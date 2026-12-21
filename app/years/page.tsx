@@ -7,6 +7,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getYearsIndex, siteBase } from "../../lib/year-pages";
+import { citationStyles } from "../../lib/citations";
+import { PrintButton } from "../components/print/PrintButton";
+import { PrintFooter } from "../components/print/PrintFooter";
 import { centuryWindow, type GatedWindow } from "../../lib/years";
 import {
   collectionPageJsonLd,
@@ -39,6 +42,16 @@ function WindowList({ windows }: { windows: GatedWindow[] }): JSX.Element {
 
 export default async function YearsIndexPage(): Promise<JSX.Element> {
   const index = await getYearsIndex();
+  const canonical = `${siteBase()}/years`;
+  const citeLine = citationStyles({
+    title: "Years",
+    site: "Historical Map",
+    url: canonical,
+    snapshotVersion: index.snapshotVersion,
+    dataLastUpdated: index.dataLastUpdated,
+    retrievedAt: new Date().toISOString().slice(0, 10),
+    key: "historymap:years",
+  }).chicago;
 
   // Group gated years by their century, in chronological order.
   const yearsByCentury = new Map<string, GatedWindow[]>();
@@ -69,7 +82,10 @@ export default async function YearsIndexPage(): Promise<JSX.Element> {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
-      <h1 className="text-4xl font-bold tracking-tight">Years</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-4xl font-bold tracking-tight">Years</h1>
+        <PrintButton label="Print / PDF" />
+      </div>
       <p className="mt-2 text-slate-500 dark:text-slate-400">
         A front door for every year the map covers. A year gets a page once
         it holds at least five published events; thinner years roll up to
@@ -124,6 +140,13 @@ export default async function YearsIndexPage(): Promise<JSX.Element> {
           Map
         </Link>
       </nav>
+
+      <PrintFooter
+        citeLine={citeLine}
+        url={canonical}
+        versionId={index.snapshotVersion}
+        pageFamily="years-index"
+      />
     </main>
   );
 }

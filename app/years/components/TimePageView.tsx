@@ -37,6 +37,8 @@ import {
 } from "./CalendarDates";
 import { FollowButton } from "./FollowButton";
 import { CitePanel } from "./CitePanel";
+import { PrintButton } from "../../components/print/PrintButton";
+import { PrintFooter } from "../../components/print/PrintFooter";
 
 function calendarNote(win: TimeWindow): string {
   if (win.endYear <= 0) return "Before the common era";
@@ -241,6 +243,7 @@ export function TimePageView({
         <div className="mt-4 flex flex-wrap items-center gap-4">
           <FollowButton kind={win.kind} slug={win.slug} label={win.label} />
           <CalendarToggle />
+          <PrintButton label="Print / PDF" />
           <Link
             href={`/compare?a=${yearSlug(win.startYear)}`}
             className="text-sm underline"
@@ -385,6 +388,15 @@ export function TimePageView({
         styles={styles}
         snapshotVersion={data.snapshotVersion}
         retrievedAt={data.retrievedAt}
+      />
+
+      {/* Print (plan 78): footer repeats on every printed page with the
+          cite line, canonical URL and snapshot version pinned. */}
+      <PrintFooter
+        citeLine={styles.chicago}
+        url={canonical}
+        versionId={data.snapshotVersion}
+        pageFamily={win.kind}
       />
     </main>
     </CalendarPreferenceProvider>
