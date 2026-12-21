@@ -276,7 +276,7 @@ export function OnboardingOverlay({
           ref={tourButtonRef}
           type="button"
           onClick={startTour}
-          className="absolute left-4 top-20 z-30 rounded-lg bg-black/60 px-3 py-2 text-sm font-medium text-white shadow-lg backdrop-blur-sm hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white"
+          className="absolute left-[5.5rem] top-20 z-30 rounded-lg bg-black/60 px-3 py-2 text-sm font-medium text-white shadow-lg backdrop-blur-sm hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white"
         >
           {copy.tourButton}
         </button>

@@ -212,8 +212,10 @@ function MapContent(): JSX.Element {
         eventOpenedTick={eventOpenedTick}
       />
       {/* Plan 68 search box: overlays the map's top-left; MapView's own
-          controls sit top-right, so the two never collide. */}
-      <div className="absolute left-4 top-4 z-20 w-[min(24rem,calc(100vw-2rem))]">
+          controls sit top-right (a lower row below the lg breakpoint, see
+          MapView). z-40 so its suggestion list covers the Years link and
+          tour button on the row below. */}
+      <div className="absolute left-4 top-4 z-40 w-[min(24rem,calc(100vw-2rem))]">
         <SearchAutocomplete />
       </div>
     </div>
