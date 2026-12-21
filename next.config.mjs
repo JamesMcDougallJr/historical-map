@@ -78,6 +78,16 @@ const nextConfig = {
         ],
       },
       {
+        // Plan 74 service worker: never HTTP-cached, or updates stall
+        // behind a stale worker script. Scope is the site root.
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+          { key: 'Service-Worker-Allowed', value: '/' },
+        ],
+      },
+      {
         // Must precede /api/:path* — the MCP transport needs GET/DELETE and its
         // own headers, which the generic API block below does not allow.
         source: '/api/mcp/:path*',

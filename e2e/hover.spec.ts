@@ -116,3 +116,27 @@ test("clicking a pin pins the popup so it survives the pointer leaving", async (
   await page.mouse.click(10, 10);
   await expect(popup).toBeHidden();
 });
+
+test("the cursor is a pointing hand over a pin and a grab hand elsewhere", async ({
+  page,
+}) => {
+  // Reads the cursor the browser actually applies to the map surface, not an
+  // inline style: a `pointer` set on the map's container once lost to
+  // `.ol-viewport { cursor: grab }` and every pin showed the grab hand.
+  const viewportCursor = () =>
+    page.evaluate(
+      () =>
+        getComputedStyle(document.querySelector(".ol-viewport") as Element)
+          .cursor,
+    );
+
+  expect(await viewportCursor()).toBe("grab");
+
+  const hoverPt = await findHoverPixel(page, pinAnchor(page));
+  await page.mouse.move(hoverPt.x, hoverPt.y, { steps: 5 });
+  await expect.poll(viewportCursor).toBe("pointer");
+
+  // Top-left corner: empty map, as in the popup-close test above.
+  await page.mouse.move(10, 10, { steps: 5 });
+  await expect.poll(viewportCursor).toBe("grab");
+});

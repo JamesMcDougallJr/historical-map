@@ -13,7 +13,6 @@
 import { createHash } from "node:crypto";
 import { readData } from "./server-storage";
 import { siteBase } from "./year-pages";
-import { yearSlug } from "./years";
 import {
   buildOnThisDayFeed,
   buildSingleEventCalendar,
@@ -59,11 +58,11 @@ function dtstampFor(data: HistoricalEventsData): Date {
 }
 
 function urlFor(base: string): (entry: CalendarEntry) => string {
-  // Event detail pages (plan 38) do not exist yet, so a feed event links
-  // to its year page -- the archive view of the same event (plan 66).
-  // A thin year redirects to its rollup, so the link always resolves.
-  // When plan 38 lands, this becomes the detail-page URL in one place.
-  return (entry) => `${base}/years/${yearSlug(entry.day.year)}`;
+  // Each feed event links to its own page, /events/<id> (the plan 77
+  // slice of plan 38's detail page). Ids are stable, so these links stay
+  // good in readers' calendars; when plan 38 adds slugs, /events/<id>
+  // has to keep resolving (a redirect is fine) for that reason.
+  return (entry) => `${base}/events/${encodeURIComponent(entry.event.id)}`;
 }
 
 function document(

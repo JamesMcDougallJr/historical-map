@@ -4,7 +4,7 @@
 // circa event, no invented 1 January, link-only stays link-only, leap
 // day only in leap years).
 //
-//   npm run calendars:verify
+//   npm run calendar-feeds:verify
 //
 // No database, no server: pure functions over synthetic events plus the
 // real data/map-data.json invariants (feed lines within 75 octets, at

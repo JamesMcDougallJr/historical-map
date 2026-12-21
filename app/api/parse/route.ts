@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import type { ParsedEvent, ParserStrategy } from '@/app/map/types';
 import { parseDocument } from '@/app/map/import/services/processing-service';
 import { MAX_DOCUMENT_SIZE, MAX_DOCUMENT_SIZE_KB } from '@/app/map/constants';
+import { fullAccessRequired } from '@/lib/auth/guard';
 
 interface ParseRequest {
   text: string;
@@ -18,6 +19,9 @@ interface ParseResponse {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const denied = await fullAccessRequired();
+  if (denied) return denied;
+
   try {
     const body = (await request.json()) as ParseRequest;
     const { text, strategy } = body;

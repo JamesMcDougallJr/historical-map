@@ -39,6 +39,8 @@
       "@app/extraction/*": ["libs/extraction/src/*"],
       "@app/jev": ["libs/jev/src"],
       "@app/jev/*": ["libs/jev/src/*"],
+      "@app/dedup": ["libs/dedup/src"],
+      "@app/dedup/*": ["libs/dedup/src/*"],
       "@historical-map/domain": ["../../packages/domain/src/index.ts"],
       "@historical-map/domain/*": ["../../packages/domain/src/*"]
     }

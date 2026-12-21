@@ -1,4 +1,5 @@
-import { test, expect, type Route } from "@playwright/test";
+import type { Route } from "@playwright/test";
+import { test, expect } from "../../fixtures/test";
 import type { DuplicateItem } from "@historical-map/domain";
 
 // The admin app's /duplicates page. The ingestion API is not part of this suite's

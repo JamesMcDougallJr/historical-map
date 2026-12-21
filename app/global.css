@@ -456,14 +456,249 @@ button:focus-visible {
   color: #e5e5e5;
 }
 
-/* Grab cursor while panning. Safe against the pin-hover cursor logic in
-   MapView.tsx's pointermove handler: that handler no-ops entirely while
-   evt.dragging is true, and its no-hover branch clears the inline cursor
-   style, letting this take over. */
+/* Grab hand over the empty map, closed hand while panning. */
 .ol-viewport {
   cursor: grab;
 }
 
 .ol-viewport:active {
   cursor: grabbing;
+}
+
+/* Pointing hand over a clickable pin. The maps toggle this class on the
+   viewport itself (app/map/utils/map-cursor.ts) — a cursor set on the map's
+   container never shows, because this element's own `grab` beats an
+   inherited value. It comes after `:active` (same specificity) so pressing
+   a pin keeps the pointing hand; the maps clear it once a drag starts. */
+.ol-viewport.map-cursor-pointer {
+  cursor: pointer;
+}
+
+/* Print and PDF (plan 78) — one stylesheet for every page.
+   Browser print-to-PDF is the PDF in v1; there is no server PDF.
+   Everything below is @page / @media print only, so screen layout is
+   untouched. Contract for current and future pages (detail, collection,
+   history, plan 70 worksheet): interactive chrome (nav, buttons, inputs)
+   hides itself; [data-print-hide] / .print-hide opt out anything else;
+   .print-event entries never split across pages; the print-only pieces
+   (PrintFooter, PrintMapSheet) carry Tailwind `hidden print:block` and
+   are styled here. */
+@page {
+  margin: 14mm 14mm 20mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 11pt;
+  }
+
+  /* Black-and-white safe: no information carried by colour alone
+     (plan 40). Dark-mode and theme colours flatten to black on white;
+     labels, not chips, carry meaning. The map image keeps its pixels. */
+  main,
+  main *:not(img) {
+    color: #000 !important;
+    background: transparent !important;
+    border-color: #999 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  /* The /map layout is a full-viewport, overflow-hidden app shell; on
+     paper it must flow as a document or the sheet clips to one page. */
+  .h-screen {
+    height: auto !important;
+  }
+
+  .w-screen {
+    width: auto !important;
+  }
+
+  .-translate-x-1\/2 {
+    transform: none !important;
+  }
+
+  body div {
+    overflow: visible !important;
+  }
+
+  /* Navigation and every interactive control stay on screen. */
+  nav,
+  button,
+  input,
+  select,
+  textarea,
+  [data-print-hide],
+  .print-hide {
+    display: none !important;
+  }
+
+  /* The live canvas map does not survive the print pipeline; the
+     flattened PrintMapSheet image replaces it. */
+  [data-print-live-map],
+  .ol-viewport,
+  .ol-attribution {
+    display: none !important;
+  }
+
+  a {
+    color: #000 !important;
+    text-decoration: none !important;
+  }
+
+  /* External references stay followable on paper. Internal links are
+     navigation and print as plain text; the footer carries the URL. */
+  main a[href^="https://"]::after,
+  main a[href^="http://"]::after {
+    content: " (" attr(href) ")";
+    font-size: 9pt;
+    word-break: break-all;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  p,
+  li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  /* An event entry never splits across pages. */
+  .print-event,
+  main li {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  img {
+    max-width: 100%;
+  }
+
+  /* Repeating footer: cite line, page URL, version, print date. */
+  .print-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    border-top: 0.5pt solid #000;
+    padding-top: 4pt;
+    font-size: 8.5pt;
+    line-height: 1.35;
+    color: #000;
+    background: #fff;
+  }
+
+  .print-footer p {
+    margin: 0;
+  }
+
+  /* Printed map sheet (PrintMapSheet). */
+  .print-map-sheet {
+    break-inside: auto;
+  }
+
+  .print-map-sheet h2 {
+    font-size: 16pt;
+    margin: 0 0 2pt;
+  }
+
+  .print-map-dates {
+    margin: 0 0 6pt;
+    font-size: 10pt;
+  }
+
+  .print-map-image {
+    width: 100%;
+    height: auto;
+    border: 0.75pt solid #000;
+  }
+
+  .print-map-missing {
+    border: 0.75pt solid #000;
+    padding: 8pt;
+    font-style: italic;
+  }
+
+  .print-scale-bar {
+    margin-top: 4pt;
+    font-size: 9pt;
+  }
+
+  .print-scale-bar-line {
+    height: 4pt;
+    border: 0.75pt solid #000;
+    border-top: none;
+    min-width: 24pt;
+  }
+
+  .print-legend {
+    list-style: none;
+    margin: 6pt 0 0;
+    padding: 0;
+    font-size: 9.5pt;
+  }
+
+  .print-legend li {
+    display: inline-block;
+    margin-right: 14pt;
+  }
+
+  .print-legend-swatch {
+    display: inline-block;
+    width: 8pt;
+    height: 8pt;
+    border: 0.5pt solid #000;
+    margin-right: 4pt;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .print-attribution {
+    margin-top: 4pt;
+    font-size: 8.5pt;
+  }
+
+  .print-list-note {
+    font-size: 9.5pt;
+    font-style: italic;
+  }
+
+  .print-event-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .print-event {
+    border-left: 1.5pt solid #000;
+    padding: 4pt 0 4pt 10pt;
+    margin-bottom: 4pt;
+  }
+
+  .print-event p {
+    margin: 0;
+  }
+
+  .print-event-meta,
+  .print-event-source {
+    font-size: 9.5pt;
+  }
+
+  .print-event-title {
+    font-weight: 600;
+  }
 }

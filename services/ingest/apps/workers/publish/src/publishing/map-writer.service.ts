@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
+import { attachAttestation, type Attestation } from "@app/database";
+import type { ExternalId } from "@app/dedup";
 import {
   DEDUP_POOL_DAYS,
   DEDUP_POOL_LIMIT,
@@ -25,6 +27,40 @@ import {
 @Injectable()
 export class MapWriterService {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+
+  /**
+   * Holds Postgres advisory locks on `keys` until the returned function is
+   * called. Publish runs several documents at once (`PUBLISH_CONCURRENCY`), so
+   * without this two records of one event, published side by side, each look
+   * for the other before either is written and both reach the map. The keys
+   * name what a certain match needs to share (a normalized title, an external
+   * id), so only records that could be the same event wait for each other.
+   * Session locks on one pooled connection, taken in sorted order (no deadlock),
+   * released with the connection even if the worker dies.
+   */
+  async lockForDedup(keys: string[]): Promise<() => Promise<void>> {
+    const sorted = [...new Set(keys)].sort();
+    if (sorted.length === 0) return async () => {};
+    const runner = this.dataSource.createQueryRunner();
+    await runner.connect();
+    try {
+      for (const key of sorted) {
+        await runner.query(`SELECT pg_advisory_lock(hashtextextended($1, 0))`, [
+          key,
+        ]);
+      }
+    } catch (error) {
+      await runner.release();
+      throw error;
+    }
+    return async () => {
+      try {
+        await runner.query(`SELECT pg_advisory_unlock_all()`);
+      } finally {
+        await runner.release();
+      }
+    };
+  }
 
   /** Upserts the `EventSource` row backing a map layer. */
   async ensureSource(source: {
@@ -119,7 +155,8 @@ export class MapWriterService {
               e.date_text AS "dateText",
               e.source_id AS "sourceId",
               l.name AS "placeName",
-              e.source AS quote
+              e.source AS quote,
+              ${EXTERNAL_IDS_OF_E} AS "externalIds"
        FROM events e
        JOIN locations l ON l.id = e.location_id
        WHERE ST_DWithin(
@@ -143,6 +180,45 @@ export class MapWriterService {
         DEDUP_POOL_LIMIT,
       ],
     );
+  }
+
+  /**
+   * Published events carrying any of these identifiers, anywhere on the map.
+   * An identifier names one event, so no place or date filter applies: this is
+   * how a record that geocodes badly still finds the event it is. Excludes the
+   * record's own event, which a re-run after a crash may already have written.
+   */
+  async findEventsByExternalIds(
+    ids: ExternalId[],
+    excludeEventId: string,
+  ): Promise<NearbyEvent[]> {
+    if (ids.length === 0) return [];
+    return this.dataSource.query(
+      `SELECT DISTINCT ON (e.id)
+              e.id,
+              e.title,
+              e.description,
+              to_char(e.date, 'YYYY-MM-DD') AS date,
+              e.date_precision AS "datePrecision",
+              e.date_text AS "dateText",
+              e.source_id AS "sourceId",
+              l.name AS "placeName",
+              e.source AS quote,
+              ${EXTERNAL_IDS_OF_E} AS "externalIds"
+       FROM event_external_ids x
+       JOIN events e ON e.id = x.event_id
+       JOIN locations l ON l.id = e.location_id
+       WHERE (x.scheme, x.value) IN (
+         SELECT * FROM unnest($1::text[], $2::text[])
+       )
+         AND e.id <> $3`,
+      [ids.map((i) => i.scheme), ids.map((i) => i.value), excludeEventId],
+    );
+  }
+
+  /** Records which source record an event came from, or was matched with. */
+  async attest(attestation: Attestation): Promise<void> {
+    await attachAttestation(this.dataSource, attestation);
   }
 
   /**
@@ -194,6 +270,11 @@ export class MapWriterService {
   }
 }
 
+/** Every identifier on event `e`, as a JSON array of `{ scheme, value }`. */
+const EXTERNAL_IDS_OF_E = `COALESCE(
+  (SELECT json_agg(json_build_object('scheme', x.scheme, 'value', x.value))
+     FROM event_external_ids x WHERE x.event_id = e.id),
+  '[]'::json)`;
 
 /** Readable slug plus a coordinate-derived suffix, so ids stay debuggable. */
 function locationId(name: string, lon: number, lat: number): string {

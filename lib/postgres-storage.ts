@@ -10,12 +10,18 @@
 
 import postgres from "postgres";
 import type {
+  ConversionMethod,
   DatePrecision,
+  EventChangeClass,
+  EventFieldName,
   EventGroup,
+  EventSnapshot,
   EventSource,
+  EventVersion,
   HistoricalEventsData,
   HistoricalEvent,
   HistoricalLocation,
+  SourceCalendar,
 } from "../app/map/types";
 import type { EventQuery } from "../app/map/utils/event-query";
 
@@ -49,8 +55,12 @@ interface EventRow {
   tags: string[] | null;
   date_precision: DatePrecision | null;
   date_text: string | null;
+  source_calendar: SourceCalendar | null;
+  source_date_string: string | null;
+  conversion_method: ConversionMethod | null;
   document_id: string | null;
   anchor: string | null;
+  published_at: Date | string | null;
 }
 
 let schemaReady: Promise<void> | null = null;
@@ -107,9 +117,23 @@ export function ensureSchema(): Promise<void> {
     // having run first.
     await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS date_precision text`;
     await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS date_text text`;
+    // Plan 75: the calendar the source dated the event in, its verbatim
+    // date string, and how that was converted to the stored Gregorian
+    // day. Null on every pre-existing row, which reads as Gregorian.
+    await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS source_calendar text`;
+    await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS source_date_string text`;
+    await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS conversion_method text`;
     await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS document_id uuid`;
     await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS anchor text`;
     await db`CREATE INDEX IF NOT EXISTS events_document_id_idx ON events (document_id)`;
+
+    // First-published timestamp (plan 73). Nullable with no default and no
+    // backfill: rows that predate tracking (the curated seed) stay NULL =
+    // unknown, and are never shown as new. Stamped by lib/server-storage.ts
+    // on first write; insertEvent below stores what it is given, so the
+    // seed path (which calls this module directly) stamps nothing.
+    await db`ALTER TABLE events ADD COLUMN IF NOT EXISTS published_at timestamptz`;
+    await db`CREATE INDEX IF NOT EXISTS events_published_at_idx ON events (published_at DESC)`;
 
     // Change watermark, read by readData(). Without it `lastUpdated` was
     // regenerated on every read, so the map's poll saw a "change" every 5s and
@@ -136,7 +160,60 @@ export function ensureSchema(): Promise<void> {
         PRIMARY KEY (group_id, event_id)
       )`;
     await db`CREATE INDEX IF NOT EXISTS event_group_members_event_idx ON event_group_members (event_id)`;
-  })();
+
+    // Event version history (plan 77 over the plan 37 rows): append-only,
+    // one row per publish, full snapshot so a version permalink (plan 62)
+    // and verify-now (plan 76) can materialize the event as it was, and
+    // webhooks (plan 72) can fan out from the row. Deliberately no foreign
+    // key to events: a tombstoned or merged-away event is deleted from
+    // `events` while its history must survive, so event_id is plain text.
+    // The reason check enforces plan 77's rule in the store itself: no
+    // reasonless version rows, ever.
+    await db`
+      CREATE TABLE IF NOT EXISTS event_versions (
+        id                  text PRIMARY KEY,
+        event_id            text NOT NULL,
+        version_number      int  NOT NULL,
+        published_at        timestamptz NOT NULL DEFAULT now(),
+        change_class        text NOT NULL,
+        reason              text NOT NULL CHECK (length(btrim(reason)) > 0),
+        fields_touched      text[] NOT NULL DEFAULT '{}',
+        snapshot            jsonb NOT NULL,
+        previous_version_id text,
+        related_event_id    text,
+        related_event_title text,
+        origin              text,
+        UNIQUE (event_id, version_number)
+      )`;
+    await db`CREATE INDEX IF NOT EXISTS event_versions_event_idx ON event_versions (event_id, version_number DESC)`;
+
+    // Stored citable queries (plan 76). Insert-only by design: there is no
+    // update or delete path anywhere in the codebase, because a citation
+    // that 404s or silently changes is worse than a large table. The
+    // result_entries column is the honest-slice stand-in for plan 37
+    // version rows (see lib/citable-queries.ts); creator_ip_hash is an
+    // HMAC of the minter's IP for the per-IP daily cap, never the raw IP.
+    await db`
+      CREATE TABLE IF NOT EXISTS stored_queries (
+        id                text PRIMARY KEY,
+        query_json        text NOT NULL,
+        executed_at       timestamptz NOT NULL,
+        result_hash       text NOT NULL,
+        result_count      int NOT NULL,
+        result_entries    jsonb NOT NULL,
+        citation_json     jsonb NOT NULL,
+        data_version      text NOT NULL,
+        data_last_updated text NOT NULL,
+        creator_ip_hash   text NOT NULL
+      )`;
+    await db`CREATE INDEX IF NOT EXISTS stored_queries_creator_idx ON stored_queries (creator_ip_hash, executed_at)`;
+  })().catch((err: unknown) => {
+    // Forget a failed attempt. Kept, it would fail every later call in this
+    // process — on serverless, every request a warm instance serves — over
+    // one dropped connection or a database waking from sleep.
+    schemaReady = null;
+    throw err;
+  });
   return schemaReady;
 }
 
@@ -156,11 +233,16 @@ function toEvent(row: EventRow, groupIds?: string[]): HistoricalEvent {
   // real one, and a year-only event renders as "January 1".
   if (row.date_precision) event.datePrecision = row.date_precision;
   if (row.date_text) event.dateText = row.date_text;
+  if (row.source_calendar) event.sourceCalendar = row.source_calendar;
+  if (row.source_date_string) event.sourceDateString = row.source_date_string;
+  if (row.conversion_method) event.conversionMethod = row.conversion_method;
   // Both needed to build the "view source" link: which document, and which
   // page of it. `document_id` has existed since publish started writing it;
   // it was never selected here, so it never reached the client either.
   if (row.document_id) event.documentId = row.document_id;
   if (row.anchor) event.anchor = row.anchor;
+  if (row.published_at)
+    event.publishedAt = new Date(row.published_at).toISOString();
   // Derived read-time convenience — never written directly, only populated
   // by scanning event_group_members.
   if (groupIds?.length) event.groupIds = groupIds;
@@ -354,10 +436,12 @@ async function insertEvent(
   e: HistoricalEvent,
 ): Promise<void> {
   await sql()`
-    INSERT INTO events (id, location_id, source_id, title, date, description, image_url, source, tags, date_precision, date_text)
+    INSERT INTO events (id, location_id, source_id, title, date, description, image_url, source, tags, date_precision, date_text, source_calendar, source_date_string, conversion_method, published_at)
     VALUES (${e.id}, ${locationId}, ${e.sourceId ?? null}, ${e.title}, ${e.date},
             ${e.description}, ${e.imageUrl ?? null}, ${e.source ?? null},
-            ${e.tags ?? null}, ${e.datePrecision ?? null}, ${e.dateText ?? null})
+            ${e.tags ?? null}, ${e.datePrecision ?? null}, ${e.dateText ?? null},
+            ${e.sourceCalendar ?? null}, ${e.sourceDateString ?? null},
+            ${e.conversionMethod ?? null}, ${e.publishedAt ?? null})
     ON CONFLICT (id) DO NOTHING`;
 }
 
@@ -398,6 +482,9 @@ export async function updateEvent(
       | "description"
       | "datePrecision"
       | "dateText"
+      | "sourceCalendar"
+      | "sourceDateString"
+      | "conversionMethod"
       | "source"
       | "sourceId"
       | "tags"
@@ -413,6 +500,9 @@ export async function updateEvent(
         description = COALESCE(${patch.description ?? null}, description),
         date_precision = COALESCE(${patch.datePrecision ?? null}, date_precision),
         date_text = COALESCE(${patch.dateText ?? null}, date_text),
+        source_calendar = COALESCE(${patch.sourceCalendar ?? null}, source_calendar),
+        source_date_string = COALESCE(${patch.sourceDateString ?? null}, source_date_string),
+        conversion_method = COALESCE(${patch.conversionMethod ?? null}, conversion_method),
         source = COALESCE(${patch.source ?? null}, source),
         source_id = COALESCE(${patch.sourceId ?? null}, source_id),
         tags = COALESCE(${patch.tags ?? null}, tags),
@@ -622,6 +712,16 @@ export async function deleteEventGroup(id: string): Promise<boolean> {
 // ── Query ───────────────────────────────────────────────────────────────────
 
 /**
+ * Turns an astronomical year (0 = 1 BC, -1 = 2 BC), as eventYear returns, into
+ * the year Postgres's make_date expects, which has no year 0 and counts BC
+ * years as negatives (-1 = 1 BC).
+ */
+export function pgYear(year: number): number {
+  const whole = Math.trunc(year);
+  return whole <= 0 ? whole - 1 : whole;
+}
+
+/**
  * Spatial + temporal search. This is the query the GIST and date indexes exist
  * to serve: bbox via ST_Intersects, year range on events.date, plus optional
  * source and free-text filters.
@@ -632,9 +732,13 @@ export async function searchEvents(
   await ensureSchema();
   const db = sql();
 
-  const like = query.q ? `%${query.q}%` : null;
-  const from = query.fromYear !== undefined ? `${query.fromYear}-01-01` : null;
-  const to = query.toYear !== undefined ? `${query.toYear}-12-31` : null;
+  // Escape LIKE's own wildcards so a search for "50%" or "a_b" matches that
+  // text literally. Backslash is Postgres's default LIKE escape character.
+  const like = query.q ? `%${query.q.replace(/[\\%_]/g, "\\$&")}%` : null;
+  // Build the bounds with make_date: a string like "79-01-01" is rejected as an
+  // ambiguous two-digit year, and "-490-01-01" doesn't parse at all.
+  const from = query.fromYear !== undefined ? pgYear(query.fromYear) : null;
+  const to = query.toYear !== undefined ? pgYear(query.toYear) : null;
   const bbox = query.bbox ?? null;
   const sourceIds = query.sourceIds?.length ? query.sourceIds : null;
   const groupEventIds = query.groupId
@@ -647,8 +751,8 @@ export async function searchEvents(
     JOIN locations l ON l.id = e.location_id
     WHERE (${like}::text IS NULL
            OR e.title ILIKE ${like} OR e.description ILIKE ${like} OR l.name ILIKE ${like})
-      AND (${from}::date IS NULL OR e.date >= ${from}::date)
-      AND (${to}::date IS NULL OR e.date <= ${to}::date)
+      AND (${from}::int IS NULL OR e.date >= make_date(${from}::int, 1, 1))
+      AND (${to}::int IS NULL OR e.date <= make_date(${to}::int, 12, 31))
       AND (${sourceIds}::text[] IS NULL OR e.source_id = ANY(${sourceIds}))
       AND (${groupEventIds}::text[] IS NULL OR e.id = ANY(${groupEventIds}))
       AND (${bbox}::double precision[] IS NULL
@@ -669,6 +773,149 @@ export async function searchEvents(
   }));
 }
 
+// ── Event version history (plan 77) ─────────────────────────────────────────
+
+interface EventVersionRow {
+  id: string;
+  event_id: string;
+  version_number: number;
+  published_at: Date;
+  change_class: EventChangeClass;
+  reason: string;
+  fields_touched: EventFieldName[];
+  snapshot: EventSnapshot;
+  previous_version_id: string | null;
+  related_event_id: string | null;
+  related_event_title: string | null;
+  origin: string | null;
+}
+
+function toEventVersion(row: EventVersionRow): EventVersion {
+  const version: EventVersion = {
+    id: row.id,
+    eventId: row.event_id,
+    versionNumber: row.version_number,
+    publishedAt: new Date(row.published_at).toISOString(),
+    changeClass: row.change_class,
+    reason: row.reason,
+    fieldsTouched: row.fields_touched ?? [],
+    snapshot: row.snapshot,
+    previousVersionId: row.previous_version_id,
+  };
+  if (row.related_event_id) version.relatedEventId = row.related_event_id;
+  if (row.related_event_title)
+    version.relatedEventTitle = row.related_event_title;
+  if (row.origin) version.origin = row.origin;
+  return version;
+}
+
+/**
+ * Appends one version row. The per-event version number and the previous
+ * version link are computed in the same statement, so concurrent
+ * publishers cannot both claim the same number (the unique constraint is
+ * the backstop). Rows are never updated or deleted after this insert.
+ */
+export async function insertEventVersion(input: {
+  id: string;
+  eventId: string;
+  publishedAt: string;
+  changeClass: EventChangeClass;
+  reason: string;
+  fieldsTouched: EventFieldName[];
+  snapshot: EventSnapshot;
+  relatedEventId?: string;
+  relatedEventTitle?: string;
+  origin?: string;
+}): Promise<EventVersion> {
+  await ensureSchema();
+  const db = sql();
+  const rows = await db<EventVersionRow[]>`
+    INSERT INTO event_versions (
+      id, event_id, version_number, published_at, change_class, reason,
+      fields_touched, snapshot, previous_version_id,
+      related_event_id, related_event_title, origin)
+    SELECT ${input.id}, ${input.eventId},
+           COALESCE((SELECT MAX(version_number) FROM event_versions
+                     WHERE event_id = ${input.eventId}), 0) + 1,
+           ${input.publishedAt}, ${input.changeClass}, ${input.reason},
+           ${input.fieldsTouched}, ${db.json(input.snapshot as never)},
+           (SELECT id FROM event_versions WHERE event_id = ${input.eventId}
+            ORDER BY version_number DESC LIMIT 1),
+           ${input.relatedEventId ?? null},
+           ${input.relatedEventTitle ?? null},
+           ${input.origin ?? null}
+    RETURNING *`;
+  const row = rows[0];
+  if (!row) throw new Error("insertEventVersion returned no row");
+  return toEventVersion(row);
+}
+
+/** Newest-first version list, cursor-paginated by version id (plan 77). */
+export async function listEventVersions(
+  eventId: string,
+  opts?: { before?: string; limit?: number },
+): Promise<EventVersion[]> {
+  await ensureSchema();
+  const limit = Math.min(Math.max(opts?.limit ?? 20, 1), 100);
+  const before = opts?.before ?? null;
+  const rows = await sql()<EventVersionRow[]>`
+    SELECT * FROM event_versions
+    WHERE event_id = ${eventId}
+      AND (${before}::text IS NULL
+           OR version_number < (SELECT version_number FROM event_versions
+                                WHERE id = ${before} AND event_id = ${eventId}))
+    ORDER BY version_number DESC
+    LIMIT ${limit}`;
+  return rows.map(toEventVersion);
+}
+
+/** One version by id, or by its per-event number as a string ("3"). */
+export async function getEventVersion(
+  eventId: string,
+  ref: string,
+): Promise<EventVersion | null> {
+  await ensureSchema();
+  const asNumber = /^\d+$/.test(ref) ? Number(ref) : null;
+  const rows = await sql()<EventVersionRow[]>`
+    SELECT * FROM event_versions
+    WHERE event_id = ${eventId}
+      AND (id = ${ref} OR version_number = ${asNumber})
+    LIMIT 1`;
+  const row = rows[0];
+  return row ? toEventVersion(row) : null;
+}
+
+/**
+ * One currently published event with its location, without assembling the
+ * whole dataset. The history recording hooks and the event pages read
+ * through this; readData() stays the bulk path.
+ */
+export async function getEventWithLocation(
+  eventId: string,
+): Promise<{ event: HistoricalEvent; location: HistoricalLocation } | null> {
+  await ensureSchema();
+  const rows = await sql()<
+    (EventRow & { loc_name: string; lon: number; lat: number })[]
+  >`
+    SELECT e.*, l.name AS loc_name, l.lon, l.lat
+    FROM events e
+    JOIN locations l ON l.id = e.location_id
+    WHERE e.id = ${eventId}
+    LIMIT 1`;
+  const row = rows[0];
+  if (!row) return null;
+  const event = toEvent(row);
+  return {
+    event,
+    location: {
+      id: row.location_id,
+      name: row.loc_name,
+      coordinates: [row.lon, row.lat] as [number, number],
+      events: [event],
+    },
+  };
+}
+
 /** Resolves a groupId (+ optional descendants) filter to its member event ids. */
 async function resolveGroupEventIds(
   groupId: string,
@@ -682,4 +929,92 @@ async function resolveGroupEventIds(
     { event_id: string }[]
   >`SELECT DISTINCT event_id FROM event_group_members WHERE group_id = ANY(${groupIds})`;
   return rows.map((r) => r.event_id);
+}
+
+// ── Stored citable queries (plan 76) ────────────────────────────────────────
+// Insert-only. The row shape is lib/citable-queries.ts StoredQueryRecord
+// plus the creator IP hash; this file stays ignorant of the spec internals
+// (query_json, result_entries and citation_json are opaque here), so the
+// spec can evolve without touching storage.
+
+export interface StoredQueryRow {
+  id: string;
+  queryJson: string;
+  executedAt: string;
+  resultHash: string;
+  resultCount: number;
+  resultEntries: unknown;
+  citation: unknown;
+  dataVersion: string;
+  dataLastUpdated: string;
+  creatorIpHash: string;
+}
+
+interface StoredQueryDbRow {
+  id: string;
+  query_json: string;
+  executed_at: Date;
+  result_hash: string;
+  result_count: number;
+  result_entries: unknown;
+  citation_json: unknown;
+  data_version: string;
+  data_last_updated: string;
+  creator_ip_hash: string;
+}
+
+function toStoredQueryRow(row: StoredQueryDbRow): StoredQueryRow {
+  return {
+    id: row.id,
+    queryJson: row.query_json,
+    executedAt: new Date(row.executed_at).toISOString(),
+    resultHash: row.result_hash,
+    resultCount: row.result_count,
+    resultEntries: row.result_entries,
+    citation: row.citation_json,
+    dataVersion: row.data_version,
+    dataLastUpdated: row.data_last_updated,
+    creatorIpHash: row.creator_ip_hash,
+  };
+}
+
+/** Inserts a stored query. Returns false on id collision (caller retries
+ * with a fresh id); never overwrites an existing citation. */
+export async function insertStoredQuery(
+  row: StoredQueryRow,
+): Promise<boolean> {
+  await ensureSchema();
+  const result = await sql()`
+    INSERT INTO stored_queries
+      (id, query_json, executed_at, result_hash, result_count,
+       result_entries, citation_json, data_version, data_last_updated,
+       creator_ip_hash)
+    VALUES (${row.id}, ${row.queryJson}, ${row.executedAt}, ${row.resultHash},
+            ${row.resultCount}, ${sql().json(row.resultEntries as never)},
+            ${sql().json(row.citation as never)}, ${row.dataVersion},
+            ${row.dataLastUpdated}, ${row.creatorIpHash})
+    ON CONFLICT (id) DO NOTHING`;
+  return result.count > 0;
+}
+
+export async function getStoredQuery(
+  id: string,
+): Promise<StoredQueryRow | null> {
+  await ensureSchema();
+  const rows = await sql()<StoredQueryDbRow[]>`
+    SELECT * FROM stored_queries WHERE id = ${id}`;
+  const row = rows[0];
+  return row ? toStoredQueryRow(row) : null;
+}
+
+/** Mints by one creator since a timestamp: the per-IP daily cap input. */
+export async function countStoredQueriesByCreatorSince(
+  creatorIpHash: string,
+  sinceIso: string,
+): Promise<number> {
+  await ensureSchema();
+  const rows = await sql()<{ count: number }[]>`
+    SELECT COUNT(*)::int AS count FROM stored_queries
+    WHERE creator_ip_hash = ${creatorIpHash} AND executed_at >= ${sinceIso}`;
+  return rows[0]?.count ?? 0;
 }

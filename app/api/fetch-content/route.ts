@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FETCH_TIMEOUT_MS, MAX_DOCUMENT_SIZE } from '@/app/map/constants';
+import { fullAccessRequired } from '@/lib/auth/guard';
 
 /**
  * API endpoint for fetching content from URLs
  * SECURITY: Only available in development environment
  */
 export async function GET(request: NextRequest) {
+  const denied = await fullAccessRequired();
+  if (denied) return denied;
+
   // Security check: only allow in development
   if (process.env.NODE_ENV === 'production') {
     return NextResponse.json(
