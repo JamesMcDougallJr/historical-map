@@ -38,14 +38,24 @@ BEGIN
       l.id                              AS location_id,
       e.source_id                       AS source_id,
       l.name                            AS name,
-      MIN(EXTRACT(YEAR FROM e.date))::int AS min_year,
-      MAX(EXTRACT(YEAR FROM e.date))::int AS max_year,
+      MIN(e.astro_year)                 AS min_year,
+      MAX(e.astro_year)                 AS max_year,
       COUNT(*)::int                     AS event_count
     FROM locations l
-    JOIN events e ON e.location_id = l.id
+    -- Years are astronomical, as the app counts them (0 = 1 BC, -490 = 491 BC)
+    -- and as the timeline sends from_year/to_year. EXTRACT(YEAR) has no year 0
+    -- (491 BC reads -491), so every BC pin's years were one too early and the
+    -- year filter cut them a year off.
+    JOIN (
+      SELECT ev.*,
+        EXTRACT(YEAR FROM ev.date)::int
+          + CASE WHEN ev.date < DATE '0001-01-01' THEN 1 ELSE 0 END
+          AS astro_year
+      FROM events ev
+    ) e ON e.location_id = l.id
     WHERE ST_Transform(l.geom, 3857) && ST_TileEnvelope(z, x, y)
-      AND (from_year  IS NULL OR EXTRACT(YEAR FROM e.date) >= from_year)
-      AND (to_year    IS NULL OR EXTRACT(YEAR FROM e.date) <= to_year)
+      AND (from_year  IS NULL OR e.astro_year >= from_year)
+      AND (to_year    IS NULL OR e.astro_year <= to_year)
       AND (source_ids IS NULL OR e.source_id = ANY(source_ids))
     -- One pin per (location, source): a location with events from two sources
     -- appears once in each source's layer, which is what independent layers mean.
