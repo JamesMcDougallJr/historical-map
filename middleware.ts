@@ -147,15 +147,26 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
   // it only on the response, the layout rendered nonce="" — leaving the inline
   // theme script unnonced (and so blocked by script-src) and producing a
   // hydration mismatch against the nonce Next injects from the CSP header.
+  //
+  // The CSP itself must go on the request headers too. Next stamps the nonce
+  // onto its own inline scripts (the `self.__next_f.push(...)` payload that
+  // hydrates the page) only when it finds it in the *request's*
+  // Content-Security-Policy header. `next start` happens to copy middleware
+  // response headers onto the request, so everything worked locally and in CI;
+  // Vercel does not, so on the live site every inline Next script went out
+  // without a nonce, the browser blocked them, and /map sat on "Loading
+  // map..." forever. scripts/verify-csp-nonce.ts guards this.
   const nonce = generateNonce();
+  const csp = buildCSP(nonce);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", csp);
   const response = NextResponse.next({
     request: { headers: requestHeaders },
   });
 
   response.headers.set("x-nonce", nonce);
-  response.headers.set("Content-Security-Policy", buildCSP(nonce));
+  response.headers.set("Content-Security-Policy", csp);
 
   for (const cookie of authResponse?.headers.getSetCookie() ?? []) {
     response.headers.append("set-cookie", cookie);

@@ -134,6 +134,25 @@ Known sharp edges worth checking first, since they look like app bugs but aren't
 startup race, a stale `ingest_*` migration, or the `test:e2e` / `test:e2e:real` port-3000
 collision (see above) as an actual regression. Rule those out before changing app code.
 
+### Smoke test — the deployed site, in a real browser
+
+`smoke/` (`npm run test:smoke`) loads `/`, `/map` and `/years` with nothing mocked, takes
+screenshots into `smoke-results/`, and fails on CSP violations, console or page errors,
+same-origin 4xx/5xx, a map stuck on "Loading map...", no drawn canvas, no base-map tiles,
+a `0 locations` pin chip, and controls that don't respond (zoom, search, layer toggle).
+`SMOKE_BASE_URL=https://historical-map-omega.vercel.app npm run test:smoke` tests the live
+site; without it, it starts `npm run start` (build first). `.github/workflows/smoke.yml` runs
+it on every PR (local production build), on every Vercel deployment that reports ready, and
+every 6 hours against production. Protected preview deployments need the
+`VERCEL_AUTOMATION_BYPASS_SECRET` repo secret; it is sent only to the site under test.
+
+**`next start` is not Vercel for middleware headers.** `next start` copies middleware
+*response* headers onto the request; Vercel applies only `NextResponse.next({ request: { headers } })`.
+Next reads the CSP nonce for its inline scripts from the *request* CSP header, so a CSP set
+only on the response worked locally and in CI and blanked the live map (every inline script
+blocked). `middleware.ts` sets it on both; `scripts/verify-csp-nonce.ts` (run by CI's
+`checks` job) guards it, since no locally served build can show the failure.
+
 ### Debugging note — stale chunks
 
 `next dev` (Turbopack) reuses **the same chunk filename across recompiles**, for both CSS and

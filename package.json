@@ -23,6 +23,7 @@
     "test:e2e": "playwright test",
     "test:e2e:real": "playwright test --config=e2e-real/playwright.config.ts",
     "test:e2e:real:reset-db": "tsx scripts/reset-test-db.ts",
+    "test:smoke": "playwright test --config=smoke/playwright.config.ts",
     "type-check:all": "nx run-many -t type-check",
     "build:all": "nx run-many -t build",
     "graph": "nx graph",
