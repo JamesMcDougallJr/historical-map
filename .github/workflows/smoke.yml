@@ -1,0 +1,144 @@
+name: Smoke
+
+# Loads the site in a real browser, takes screenshots, and fails when the map
+# doesn't work for a visitor (smoke/). Three ways in:
+#
+# - Every PR: a local production build (`next build && next start`), the same
+#   preview mode the live site serves (no database, no Martin).
+# - Every Vercel deployment: when Vercel reports a deployment ready, the
+#   deployed site itself. Production is tested on its public address. Preview
+#   deployments sit behind Vercel's login, so they are tested only once the
+#   VERCEL_AUTOMATION_BYPASS_SECRET repository secret exists (Vercel: Project
+#   Settings > Deployment Protection > Protection Bypass for Automation);
+#   until then that run says so and passes.
+# - Every 6 hours, and by hand (Actions > Smoke > Run workflow, with any URL):
+#   the live site, so an outage that no commit caused still gets noticed.
+#
+# Screenshots and the HTML report are uploaded as the `smoke-results`
+# artifact on every run, pass or fail.
+
+on:
+  pull_request:
+  deployment_status:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Site to test (default: the live site)"
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  PRODUCTION_URL: ${{ vars.SMOKE_PRODUCTION_URL || 'https://historical-map-omega.vercel.app' }}
+
+jobs:
+  local-build:
+    name: Smoke (local production build)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright's browser
+        run: npx playwright install --with-deps chromium
+
+      # Preview mode, like the live site: no database, no tile server.
+      - name: Build
+        env:
+          POSTGRES_URL: ""
+        run: npm run build
+
+      - name: Run the smoke test
+        env:
+          POSTGRES_URL: ""
+        run: npm run test:smoke
+
+      - name: Upload screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-results
+          path: |
+            smoke-results/
+            smoke-report/
+          retention-days: 14
+
+  deployed:
+    name: Smoke (deployed site)
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'deployment_status' &&
+       github.event.deployment_status.state == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Pick the site to test
+        id: target
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_URL: ${{ github.event.inputs.url }}
+          ENVIRONMENT: ${{ github.event.deployment.environment }}
+          DEPLOYMENT_URL: ${{ github.event.deployment_status.environment_url }}
+          HAS_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET != '' }}
+        run: |
+          url="$PRODUCTION_URL"
+          run=true
+          if [ "$EVENT" = "workflow_dispatch" ] && [ -n "$INPUT_URL" ]; then
+            url="$INPUT_URL"
+          elif [ "$EVENT" = "deployment_status" ] && [ "$ENVIRONMENT" != "Production" ]; then
+            url="$DEPLOYMENT_URL"
+            if [ "$HAS_BYPASS" != "true" ]; then
+              run=false
+              echo "::notice::Skipping the preview deployment $url: it needs Vercel's login, and the VERCEL_AUTOMATION_BYPASS_SECRET secret isn't set. The PR's local-build smoke test still ran."
+            fi
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Testing $url"
+
+      - uses: actions/checkout@v4
+        if: steps.target.outputs.run == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.target.outputs.run == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.target.outputs.run == 'true'
+        run: npm ci
+
+      - name: Install Playwright's browser
+        if: steps.target.outputs.run == 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the smoke test
+        if: steps.target.outputs.run == 'true'
+        env:
+          SMOKE_BASE_URL: ${{ steps.target.outputs.url }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: npm run test:smoke
+
+      - name: Upload screenshots and report
+        if: always() && steps.target.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-results
+          path: |
+            smoke-results/
+            smoke-report/
+          retention-days: 14
