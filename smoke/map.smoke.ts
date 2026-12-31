@@ -89,10 +89,14 @@ test.describe("preview site smoke test", () => {
     });
     await page.waitForLoadState("networkidle").catch(() => {});
 
-    // Zoom: the map redraws, so the picture changes.
+    // Zoom with the scroll wheel (the map has no +/- buttons): the map
+    // redraws, so the picture changes.
     const map = page.locator(".ol-viewport");
     const before = await map.screenshot();
-    await page.locator(".ol-zoom-in").click();
+    const box = await map.boundingBox();
+    expect(box, "the map has no size").not.toBeNull();
+    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    await page.mouse.wheel(0, -600);
     await expect
       .poll(async () => Buffer.compare(before, await map.screenshot()) !== 0, {
         message: "zooming in did not change the map",
